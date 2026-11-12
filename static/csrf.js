@@ -4,6 +4,24 @@
   var meta = document.querySelector('meta[name="csrf-token"]');
   if (!meta || !window.fetch) return;
   var token = meta.content;
+
+  // Plain HTML form posts can't set headers, so add the token as a hidden
+  // field just before any same-origin POST form is submitted.
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+    if (!form || form.tagName !== "FORM") return;
+    if ((form.method || "get").toLowerCase() !== "post") return;
+    if (form.querySelector('input[name="csrf_token"]')) return;
+    var action = form.getAttribute("action") || "";
+    if (action && action.charAt(0) !== "/" && action.indexOf(location.origin) !== 0) return;
+    var input = document.createElement("input");
+    input.type = "hidden";
+    input.name = "csrf_token";
+    input.value = token;
+    form.appendChild(input);
+  }, true);
+
+  if (!window.fetch) return;
   var original = window.fetch;
   window.fetch = function (input, init) {
     init = init || {};
