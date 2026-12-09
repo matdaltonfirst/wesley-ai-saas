@@ -89,8 +89,8 @@ def _get_client():
     global _client
     with _client_lock:
         if _client is None:
-            from google import genai
-            _client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+            from gemini_client import new_client
+            _client = new_client()
         return _client
 
 

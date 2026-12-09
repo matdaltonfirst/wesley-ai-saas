@@ -13,8 +13,9 @@ import re
 from datetime import datetime, timedelta
 
 import requests
-from google import genai
 from google.genai import types
+
+from gemini_client import new_client
 
 from models import db, SermonSource, Sermon
 from config import YOUTUBE_API_KEY, GEMINI_MODEL
@@ -243,7 +244,7 @@ def _parse_distilled(raw: str) -> dict:
 def distill_sermon(sermon: Sermon) -> dict:
     """One Gemini pass: transcript text when we have it, else the video itself."""
     import os
-    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+    client = new_client()
     prompt = _DISTILL_PROMPT.format(title=sermon.title.replace('"', "'"))
 
     if sermon.transcript:

@@ -18,6 +18,19 @@ from config import GEMINI_MODEL, GEMINI_FALLBACK_MODEL
 
 log = logging.getLogger("wesley")
 
+# Pinned, not left to the SDK default: system instructions are only accepted on
+# v1beta, and a google-genai release that defaulted to v1 broke every chat answer
+# with "Developer instruction is not enabled for api version v1".
+GEMINI_API_VERSION = os.getenv("GEMINI_API_VERSION", "v1beta")
+
+
+def new_client(api_key: Optional[str] = None) -> genai.Client:
+    """A Gemini client on the pinned API version. Every caller should use this."""
+    return genai.Client(
+        api_key=api_key or os.getenv("GEMINI_API_KEY"),
+        http_options=types.HttpOptions(api_version=GEMINI_API_VERSION),
+    )
+
 
 def friendly_gemini_error(exc: Exception) -> tuple[str, int]:
     msg = str(exc).lower()
@@ -74,7 +87,7 @@ def _build_request(question, context, history, system_instruction):
     if not api_key:
         raise ValueError("GEMINI_API_KEY is not set. Add it to your .env file.")
 
-    client = genai.Client(api_key=api_key)
+    client = new_client(api_key)
 
     contents: list[types.Content] = []
     for msg in history:
