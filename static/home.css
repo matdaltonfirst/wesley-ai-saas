@@ -66,14 +66,22 @@
 .clear { color: var(--mid); font-size: .86rem; }
 
 .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; align-items: start; }
-.events, .work, .list { list-style: none; margin: 0; padding: 0; }
-.events li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--edge); }
-.events li.past { opacity: .45; }
+.work, .list { list-style: none; margin: 0; padding: 0; }
 .date { width: 42px; flex: none; text-align: center; font-size: .68rem; text-transform: uppercase; color: var(--low); background: var(--card-2); border-radius: 9px; padding: 4px 0; }
 .date b { display: block; font-size: 1.05rem; color: var(--hi); }
-.events li.today .date { background: rgba(42,173,181,.25); color: var(--teal-on-ink); }
-.events strong, .work strong, .list strong { display: block; font-size: .86rem; font-weight: 600; }
-.events small, .work small, .list small { display: block; font-size: .75rem; color: var(--low); }
+.days strong, .work strong, .list strong { display: block; font-size: .86rem; font-weight: 600; }
+.days small, .work small, .list small { display: block; font-size: .75rem; color: var(--low); }
+.week-card { margin-bottom: 14px; }
+.days, .days ul { list-style: none; margin: 0; padding: 0; }
+.days > li { display: flex; gap: 14px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--edge); }
+.days > li.past { opacity: .45; }
+.days > li.today .date { background: rgba(42,173,181,.25); color: var(--teal-on-ink); }
+.days abbr { text-decoration: none; }
+.days > li > ul { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 18px; }
+.days ul li { display: flex; gap: 10px; min-width: 0; }
+.days ul li > span { min-width: 0; overflow-wrap: anywhere; }
+.days time { flex: none; width: 62px; font-size: .75rem; color: var(--mid); padding-top: 2px; }
+.days > li > p { margin: 0; align-self: center; }
 .work li { border-top: 1px solid var(--edge); }
 .shell .work a { display: flex; gap: 12px; align-items: center; padding: 9px 4px; color: var(--hi); border-radius: 8px; }
 .shell .work a:hover { background: var(--card-2); text-decoration: none; }

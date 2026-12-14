@@ -1,8 +1,8 @@
 """Calendar feed ingestion — fetch ICS feeds, expand events, build chat context.
 
 Any calendar that publishes an iCal/ICS URL works (Google Calendar, Planning
-Center, Outlook, Apple, church website plugins). Feeds are refreshed nightly
-and immediately when added; recurring events are expanded into concrete
+Center, Outlook, Apple, church website plugins). Feeds are refreshed every 15
+minutes and immediately when added; recurring events are expanded into concrete
 occurrences so the bot can answer "what's happening this Saturday?".
 """
 
@@ -16,6 +16,9 @@ import requests
 import icalendar
 import recurring_ical_events
 
+import streaming
+
+from helpers import org_tz
 from models import db, ChurchCalendar, CalendarEvent
 
 log = logging.getLogger("wesley")
@@ -46,9 +49,14 @@ def _validate_feed_url(url: str) -> None:
             raise CalendarFeedError("That address is not a public calendar feed.")
 
 
-def _wall_time(value):
-    """Normalize an ICS DTSTART/DTEND to (naive local wall-clock datetime, all_day)."""
+def _wall_time(value, zone):
+    """Normalize an ICS DTSTART/DTEND to (naive church wall-clock datetime, all_day).
+
+    Google often writes times in UTC, so anything carrying a zone is converted to the
+    church's. A time with no zone is already wall-clock time and is kept."""
     if isinstance(value, datetime):
+        if value.tzinfo is not None:
+            value = value.astimezone(zone)
         return value.replace(tzinfo=None), False
     if isinstance(value, date):
         return datetime(value.year, value.month, value.day), True
@@ -83,8 +91,10 @@ def fetch_calendar_events(url: str) -> list[dict]:
             "\"ICS\" address in your calendar's sharing settings."
         )
 
-    window_start = date.today()
-    window_end = window_start + timedelta(days=EXPAND_DAYS)
+    zone = org_tz()
+    today = datetime.now(zone).date()
+    window_start = streaming.week_start(today)      # keep the whole week the home page shows
+    window_end = today + timedelta(days=EXPAND_DAYS)
     try:
         occurrences = recurring_ical_events.of(cal).between(window_start, window_end)
     except Exception as exc:
@@ -99,10 +109,10 @@ def fetch_calendar_events(url: str) -> list[dict]:
         if not title:
             skipped_untitled += 1
             continue
-        starts_at, all_day = _wall_time(occ.get("DTSTART").dt if occ.get("DTSTART") else None)
+        starts_at, all_day = _wall_time(occ.get("DTSTART").dt if occ.get("DTSTART") else None, zone)
         if starts_at is None:
             continue
-        ends_at, _ = _wall_time(occ.get("DTEND").dt if occ.get("DTEND") else None)
+        ends_at, _ = _wall_time(occ.get("DTEND").dt if occ.get("DTEND") else None, zone)
         events.append({
             "title": title[:500],
             "location": (str(occ.get("LOCATION", "")).strip() or None),
@@ -141,14 +151,15 @@ def refresh_calendar(cal: ChurchCalendar) -> bool:
     CalendarEvent.query.filter_by(calendar_id=cal.id).delete()
     for event in events:
         db.session.add(CalendarEvent(calendar_id=cal.id, **event))
-    cal.event_count = len(events)
+    today = datetime.combine(datetime.now(org_tz()).date(), datetime.min.time())
+    cal.event_count = sum(1 for e in events if e["starts_at"] >= today or (e["ends_at"] or today) > today)
     cal.last_error = None
     db.session.commit()
     return True
 
 
 def refresh_all_calendars() -> int:
-    """Nightly job body: refresh every feed. Returns how many succeeded."""
+    """Scheduled job body: refresh every feed. Returns how many succeeded."""
     ok = 0
     for cal in ChurchCalendar.query.all():
         try:

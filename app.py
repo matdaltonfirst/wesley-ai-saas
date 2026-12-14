@@ -428,7 +428,7 @@ def nightly_widget_cleanup_job():
 
 
 def calendar_refresh_job():
-    """Nightly 1:30 AM job: re-fetch every connected calendar feed."""
+    """Every 15 minutes: re-fetch every connected calendar feed."""
     with app.app_context():
         from calendar_feed import refresh_all_calendars
         ok = refresh_all_calendars()
@@ -522,7 +522,7 @@ _SCHEDULED_JOBS = [
     ("nightly_widget_cleanup", nightly_widget_cleanup_job, CronTrigger(hour=3, minute=30)),
     ("monday_packet",         monday_packet_job,         CronTrigger(day_of_week="mon", hour=11, minute=0)),
     ("weekly_digest",         weekly_digest_job,         CronTrigger(day_of_week="mon", hour=13, minute=0)),
-    ("calendar_refresh",      calendar_refresh_job,      CronTrigger(hour=1, minute=30)),
+    ("calendar_refresh",      calendar_refresh_job,      CronTrigger(minute="7,22,37,52")),
     ("sermon_check",          sermon_check_job,          CronTrigger(hour=4, minute=30)),
     ("pco_reconciliation",    pco_reconciliation_job,    "interval"),
     ("checklist_refresh",     checklist_refresh_job,     CronTrigger(minute="*/20")),

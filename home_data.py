@@ -151,29 +151,44 @@ def _streaming(selected: date, today: date) -> dict:
 # ── This week ────────────────────────────────────────────────────────────────
 
 def _events(today: date) -> list:
-    """This calendar week from Planning Center and the calendar feeds, without doubles."""
+    """The seven days of the calendar week we are in, each with everything on it.
+
+    Planning Center and the calendar feeds are merged without doubles. An event that
+    runs over several days, even from last week, appears on each of them."""
     from models import CalendarEvent, PcoEvent
     start = streaming.week_start(today)
     end = start + timedelta(days=7)
+    lo, hi = datetime.combine(start, time.min), datetime.combine(end, time.min)
     found = {}
 
-    def add(title, when, all_day, where):
-        key = (title.strip().lower(), when.date(), None if all_day else when.time())
-        found.setdefault(key, {"title": title, "when": when, "all_day": all_day, "where": where or ""})
+    def add(title, begins, ends, all_day, where):
+        key = (title.strip().lower(), begins.date(), None if all_day else begins.time())
+        found.setdefault(key, {"title": title, "begins": begins, "ends": ends,
+                               "all_day": all_day, "where": where or ""})
 
-    for e in PcoEvent.query.filter(PcoEvent.starts_at >= _to_utc(start), PcoEvent.starts_at < _to_utc(end),
-                                   PcoEvent.removed_at.is_(None)).all():
-        add(e.name, _to_local(e.starts_at), e.all_day, e.location)
-    lo, hi = datetime.combine(start, time.min), datetime.combine(end, time.min)
-    for e in CalendarEvent.query.filter(CalendarEvent.starts_at >= lo, CalendarEvent.starts_at < hi).all():
-        add(e.title, e.starts_at, e.all_day, e.location)
-    out = sorted(found.values(), key=lambda e: e["when"])
-    for e in out:
-        day = e["when"].date()
-        e["day"], e["num"] = e["when"].strftime("%a"), day.day
-        e["time"] = "All day" if e["all_day"] else e["when"].strftime("%-I:%M %p")
-        e["past"], e["today"] = day < today, day == today
-    return out
+    utc_lo, utc_hi = _to_utc(start), _to_utc(end)
+    for e in PcoEvent.query.filter(PcoEvent.starts_at < utc_hi, PcoEvent.removed_at.is_(None),
+                                   (PcoEvent.starts_at >= utc_lo) | (PcoEvent.ends_at > utc_lo)).all():
+        add(e.name, _to_local(e.starts_at), _to_local(e.ends_at) if e.ends_at else None,
+            e.all_day, e.location)
+    for e in CalendarEvent.query.filter(CalendarEvent.starts_at < hi,
+                                        (CalendarEvent.starts_at >= lo) | (CalendarEvent.ends_at > lo)).all():
+        add(e.title, e.starts_at, e.ends_at, e.all_day, e.location)
+
+    days = [{"name": d.strftime("%A"), "short": d.strftime("%a"), "num": d.day, "date": d,
+             "past": d < today, "today": d == today, "events": []}
+            for d in (start + timedelta(days=i) for i in range(7))]
+    for e in sorted(found.values(), key=lambda e: (not e["all_day"], e["begins"].time(), e["title"])):
+        first = e["begins"].date()
+        # An end is exclusive: finishing at midnight does not put an event on the next day.
+        last = max(first, (e["ends"] - timedelta(seconds=1)).date()) if e["ends"] else first
+        for day in days:
+            if not first <= day["date"] <= last:
+                continue
+            when = ("All day" if e["all_day"] else
+                    e["begins"].strftime("%-I:%M %p") if day["date"] == first else "Continues")
+            day["events"].append({"title": e["title"], "time": when, "where": e["where"]})
+    return days
 
 
 def _posts(selected: date) -> list:

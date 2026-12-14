@@ -1267,7 +1267,7 @@ async function loadCalendars() {
     const cals = data.calendars || [];
     calendarListEl.innerHTML = cals.length
       ? cals.map(renderCalendarItem).join("")
-      : '<div class="an-empty">No calendars connected yet. Paste your public events calendar feed above.</div>';
+      : '<div class="an-empty">No calendars connected yet. Paste a calendar feed address above.</div>';
     bindCalendarButtons();
   } catch {
     calendarListEl.innerHTML = '<div class="an-empty">Could not load calendars.</div>';
@@ -1284,7 +1284,7 @@ if (calendarAddBtn) {
       const res = await fetch("/api/calendars", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url, audience: document.getElementById("calendarAudience").value }),
       });
       const data = await res.json();
       if (!res.ok) { alert(data.error || "Could not connect that calendar."); return; }

@@ -1,6 +1,7 @@
 """Calendar feed routes: connect, preview, refresh, and remove ICS feeds."""
 
 import logging
+from datetime import datetime
 
 from flask import Blueprint, request, jsonify
 from audit import log_event
@@ -8,7 +9,7 @@ from permissions import require
 
 from models import db, ChurchCalendar, CalendarEvent
 from calendar_feed import refresh_calendar, event_dict, CalendarFeedError
-from helpers import iso_utc, is_safe_url
+from helpers import iso_utc, is_safe_url, local_now
 
 log = logging.getLogger("wesley")
 
@@ -32,6 +33,7 @@ def _calendar_dict(cal, with_preview=False):
         upcoming = (
             CalendarEvent.query
             .filter_by(calendar_id=cal.id)
+            .filter(CalendarEvent.starts_at >= datetime.combine(local_now().date(), datetime.min.time()))
             .order_by(CalendarEvent.starts_at)
             .limit(PREVIEW_EVENT_LIMIT)
             .all()
@@ -81,7 +83,8 @@ def add_calendar():
     if existing.count() >= MAX_CALENDARS_PER_CHURCH:
         return jsonify({"error": f"You can connect up to {MAX_CALENDARS_PER_CHURCH} calendars."}), 400
 
-    audience = "staff" if data.get("audience") == "staff" else "public"
+    # Staff only unless the website chatbot was chosen on purpose.
+    audience = "public" if data.get("audience") == "public" else "staff"
     cal = ChurchCalendar(url=url, label=label, audience=audience)
     db.session.add(cal)
     db.session.flush()

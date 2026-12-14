@@ -262,12 +262,14 @@ def upcoming_events() -> list[str]:
     from datetime import datetime, timedelta
 
     from calendar_feed import _format_when
-    from models import CalendarEvent
+    from models import CalendarEvent, ChurchCalendar
 
     now = datetime.utcnow()
     events = (
         CalendarEvent.query
+        .join(ChurchCalendar, ChurchCalendar.id == CalendarEvent.calendar_id)
         .filter(
+            ChurchCalendar.audience == "public",     # these go into posts the public reads
             CalendarEvent.starts_at >= now,
             CalendarEvent.starts_at <= now + timedelta(days=EVENT_DAYS),
         )

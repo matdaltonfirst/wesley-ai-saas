@@ -4,7 +4,7 @@ from datetime import date, datetime
 
 import home_data
 import streaming
-from models import PcoCheckinCount, PcoHeadcount, db
+from models import CalendarEvent, ChurchCalendar, PcoCheckinCount, PcoHeadcount, db
 
 from tests.test_permissions import login, make_user
 
@@ -86,3 +86,21 @@ def test_subsplash_leaves_the_cards_after_its_last_sunday_but_stays_in_history(c
     cards = [s["key"] for s in after["sources"]]
     assert "subsplash" not in cards and "resi" in cards
     assert "subsplash" in [s["key"] for s in after["series"]]
+
+
+def test_the_week_shows_every_day_including_events_that_started_before_it(client, church):
+    cal = ChurchCalendar(url="https://x/staff.ics", label="Staff", audience="staff")
+    db.session.add(cal)
+    db.session.flush()
+
+    def add(title, start, end, all_day=False):
+        db.session.add(CalendarEvent(calendar_id=cal.id, title=title, starts_at=start, ends_at=end, all_day=all_day))
+
+    add("Retreat", datetime(2026, 10, 9), datetime(2026, 10, 13), all_day=True)    # Fri to Mon
+    add("Lock-in", datetime(2026, 10, 14, 18), datetime(2026, 10, 15))             # ends at midnight
+    add("Next week", datetime(2026, 10, 18, 9), datetime(2026, 10, 18, 10))
+    db.session.commit()
+    with client.application.test_request_context():
+        days = home_data._events(SUNDAY)
+    on = [[e["title"] for e in d["events"]] for d in days]
+    assert on == [["Retreat"], ["Retreat"], [], ["Lock-in"], [], [], []]

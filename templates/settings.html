@@ -1910,16 +1910,21 @@
       <div class="db-panel" id="panel-calendars">
         <div class="db-panel-header">
           <h1 class="db-panel-title">Event Calendars</h1>
-          <p class="db-panel-subtitle">Connect public calendar feeds so Wesley always knows what's coming up — no re-crawling, never stale.</p>
+          <p class="db-panel-subtitle">Connect calendar feeds so Wesley always knows what's coming up — no re-crawling, never stale.</p>
         </div>
         <section class="card settings-card">
           <div class="settings-card-header">
             <h2 class="settings-card-title">Connected Calendars</h2>
           </div>
           <p class="cal-warning">
-            ⚠ Every event in a connected feed can be shared with website visitors.
-            Connect your <strong>public events calendar</strong> only — never staff or personal calendars.
+            ⚠ <strong>Staff only</strong> calendars are seen by signed-in staff and nobody else.
+            <strong>Website chatbot</strong> calendars can have every event shared with website visitors.
           </p>
+          <div class="website-field-label">Who can see it</div>
+          <select id="calendarAudience" class="website-url-input" style="margin-bottom:12px">
+            <option value="staff">Staff only</option>
+            <option value="public">Staff and the website chatbot</option>
+          </select>
           <div class="website-field-label">Calendar feed URL (iCal / ICS)</div>
           <div class="website-url-row">
             <input
@@ -1933,7 +1938,7 @@
             <button class="btn btn--primary btn--sm website-save-btn" id="calendarAddBtn">Connect</button>
           </div>
           <div class="website-status" id="calendarStatus">
-            In Google Calendar: Settings → your calendar → Integrate calendar → "Public address in iCal format".
+            In Google Calendar: Settings → your calendar → Integrate calendar → "Secret address in iCal format" for a staff calendar, or "Public address in iCal format" for a public one.
             In Planning Center: Calendar → feeds → iCal link.
           </div>
           <div id="calendarList" class="cal-list"></div>

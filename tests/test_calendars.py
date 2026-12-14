@@ -232,3 +232,20 @@ class TestWebcalNormalization:
 
         db.session.delete(cal)
         db.session.commit()
+
+
+def test_utc_times_are_shown_in_the_churchs_time(app, church):
+    start = (datetime.utcnow() + timedelta(days=5)).replace(hour=23, minute=0, second=0, microsecond=0)
+    block = _event("Choir Practice", start).replace(f"{start:%Y%m%dT%H%M%S}", f"{start:%Y%m%dT%H%M%SZ}")
+    with _no_validate, _patch_fetch(_ics(block)):
+        events = fetch_calendar_events("https://feeds.example.org/cal.ics")
+    assert events[0]["starts_at"].hour in (18, 19)       # New York, in winter or summer
+
+
+def test_a_new_calendar_is_staff_only_unless_chosen_otherwise(auth_client, church):
+    with _no_validate, _patch_fetch(_ics(_event("Staff Meeting", _dt(2)))):
+        a = auth_client.post("/api/calendars", json={"url": "https://feeds.example.org/a.ics"})
+    with _no_validate, _patch_fetch(_ics(_event("Fall Festival", _dt(3)))):     # a feed reads once
+        b = auth_client.post("/api/calendars", json={"url": "https://feeds.example.org/b.ics", "audience": "public"})
+    assert a.get_json()["calendar"]["audience"] == "staff"
+    assert b.get_json()["calendar"]["audience"] == "public"
