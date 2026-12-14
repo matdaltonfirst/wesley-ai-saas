@@ -1,12 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta name="csrf-token" content="{{ csrf_token() }}" />
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>{{ bot_name }} — {{ church_name }}</title>
-  {% include 'partials/head.html' %}
+{% extends 'layout.html' %}
+{% set active_nav = 'chat' %}
+{% block title %}{{ bot_name }} — {{ church_name }}{% endblock %}
+{% block body_class %}app-page chat-page{% endblock %}
+{% block head %}
   <link rel="stylesheet" href="/static/style.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='chat.css') }}">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
   <style>
@@ -107,47 +105,18 @@
     }
     .conv-title { pointer-events: none; }
   </style>
-</head>
-<body>
-  {% include 'partials/icons.html' %}
-  <!-- Mobile sidebar backdrop -->
-  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-
-  <div class="app-wrapper">
-
-    <!-- Top navigation (persistent across Chat + Dashboard) -->
-    <nav class="top-nav">
-      <!-- Mobile: hamburger to open conversation sidebar -->
-      <button class="top-nav-hamburger" id="hamburgerBtn" aria-label="Open menu">
-        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <line x1="2" y1="5"  x2="18" y2="5"/>
-          <line x1="2" y1="10" x2="18" y2="10"/>
-          <line x1="2" y1="15" x2="18" y2="15"/>
-        </svg>
-      </button>
-      <!-- Brand: logo + church name (always visible on desktop) -->
-      <div class="top-nav-brand">
-        <div class="top-nav-logo-initial">W</div>
-        <span class="top-nav-church">{{ church_name }}</span>
-      </div>
-      <div class="top-nav-divider"></div>
-      <!-- Mode tabs -->
-      <a href="/" class="top-nav-link active">Chat</a>
-      <a href="/dashboard" class="top-nav-link">Chatbot</a>
-      <a href="/comms" class="top-nav-link">Communications</a>
-      <!-- Mobile: new chat icon (right-aligned) -->
+{% endblock %}
+{% block topbar %}
+      <button class="top-nav-hamburger" id="hamburgerBtn" aria-label="Show conversations"><svg class="ico" aria-hidden="true"><use href="#i-message"></use></svg></button>
+      <span class="topbar-title">Ask {{ bot_name }}</span>
       <button class="top-nav-new-chat" id="mobileNewChatBtn" aria-label="New chat">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
         </svg>
       </button>
-      <!-- Desktop: user info + sign out -->
-      <div class="top-nav-right">
-        <span class="top-nav-user" title="{{ user_email }}">{{ user_email }}</span>
-        <a href="/logout" class="top-nav-signout">Sign out</a>
-      </div>
-    </nav>
-
+{% endblock %}
+{% block content %}
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
     <div class="layout">
 
       <!-- Sidebar -->
@@ -178,15 +147,13 @@
               </svg>
               Refresh
             </button>
-            <a href="/logout" class="logout-btn">Sign out</a>
           </div>
-          <div class="sidebar-user-email" title="{{ user_email }}">{{ user_email }}</div>
         </div>
 
       </aside>
 
       <!-- Main -->
-      <main class="chat-main">
+      <div class="chat-main">
 
         <div class="messages" id="messages">
           <div class="greeting" id="greeting">
@@ -234,11 +201,11 @@
           </div>
           <p class="input-disclaimer">AI can make mistakes. Verify important decisions against your source documents.</p>
         </div>
-      </main>
+      </div>
 
     </div><!-- /.layout -->
-  </div><!-- /.app-wrapper -->
-
+{% endblock %}
+{% block scripts %}
   <!-- Branding globals for app.js -->
   <script>
     window.BOT_NAME          = {{ bot_name | tojson }};
@@ -246,5 +213,4 @@
     window.STARTER_QUESTIONS = {{ starter_questions | safe }};
   </script>
   <script src="/static/app.js"></script>
-</body>
-</html>
+{% endblock %}

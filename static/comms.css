@@ -1,0 +1,5 @@
+.subnav { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 22px; border-bottom: 1px solid var(--edge); }
+.shell .subnav a { padding: 9px 14px; color: var(--mid); font-size: .88rem; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.shell .subnav a:hover { color: var(--hi); text-decoration: none; }
+.shell .subnav a.active { color: var(--teal-on-ink); border-bottom-color: var(--teal); }
+.shell .comms-page { padding: 0; }

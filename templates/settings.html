@@ -1,11 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="csrf-token" content="{{ csrf_token() }}" />
-  <title>Wesley AI — Dashboard</title>
-  {% include 'partials/head.html' %}
+{% extends 'layout.html' %}
+{% set active_nav = 'dashboard' %}
+{% block title %}Wesley AI — Chatbot &amp; settings{% endblock %}
+{% block body_class %}app-page settings-page{% endblock %}
+{% block head %}
   <link rel="stylesheet" href="/static/style.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -25,7 +22,7 @@
     .db-sidebar {
       width: 244px;
       flex-shrink: 0;
-      background: linear-gradient(180deg, var(--ink) 0%, var(--ink-deep) 100%);
+      background:#0d1a31;
       display: flex;
       flex-direction: column;
       height: 100%;
@@ -283,7 +280,7 @@
     .db-sidebar-overlay {
       display: none;
       position: fixed;
-      top: 48px;
+      top: 66px;
       left: 0; right: 0; bottom: 0;
       background: rgba(0,0,0,0.4);
       backdrop-filter: blur(2px);
@@ -294,12 +291,12 @@
     @media (max-width: 768px) {
       .db-sidebar {
         position: fixed;
-        top: 48px;
+        top: 66px;
         left: -250px; bottom: 0;
         z-index: 50;
         transition: left 0.22s ease;
         width: 244px;
-        height: calc(100% - 48px);
+        height: calc(100% - 66px);
         height: calc(100dvh - 48px);
       }
       .db-sidebar.db-sidebar-open { left: 0; }
@@ -461,7 +458,7 @@
       font-size: 0.9rem;
       font-family: var(--font);
       color: var(--text);
-      background: #fff;
+      background: var(--card);
       outline: none;
       transition: border-color 0.15s, box-shadow 0.15s;
     }
@@ -506,7 +503,7 @@
       color: var(--text);
     }
     .website-embed-code {
-      background: var(--ink-deep);
+      background: var(--card-2);
       border: 1px solid rgba(255,255,255,0.12);
       border-radius: 8px;
       color: var(--teal-on-ink);
@@ -539,7 +536,7 @@
       padding: 2px 3px;
       cursor: pointer;
       flex-shrink: 0;
-      background: #fff;
+      background: var(--card);
       transition: border-color 0.15s;
     }
     input[type="color"].bot-color-swatch:hover { border-color: var(--accent); }
@@ -751,7 +748,7 @@
       overflow-y: auto;
       padding: 32px 28px 32px;
       border-right: 1px solid var(--border);
-      background: #fff;
+      background: var(--card);
       display: flex;
       flex-direction: column;
     }
@@ -813,7 +810,7 @@
     .pg-right {
       flex: 1;
       min-width: 0;
-      background: #edf2f7;
+      background: var(--card-2);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -970,7 +967,7 @@
       gap: 8px;
     }
     .an-tip-card {
-      background: #f0fdfc;
+      background: var(--card-2);
       border: 1px solid var(--teal-tint);
       border-radius: 10px;
       padding: 14px 18px;
@@ -984,7 +981,7 @@
       padding: 5px 14px;
       border-radius: 20px;
       border: 1px solid var(--line);
-      background: #fff;
+      background: var(--card);
       color: var(--muted);
       font-size: 0.78rem;
       font-weight: 600;
@@ -1021,7 +1018,7 @@
       padding: 3px 8px;
       font-size: 0.78rem;
       color: var(--ink-soft);
-      background: #fff;
+      background: var(--card);
       cursor: pointer;
     }
     .gc-notes-inp {
@@ -1047,7 +1044,7 @@
     .ds-field-input {
       width: 100%; box-sizing: border-box; border: 1px solid var(--line);
       border-radius: 8px; padding: 8px 12px; font-size: 0.875rem; color: var(--ink);
-      font-family: inherit; background: #fff; resize: vertical;
+      font-family: inherit; background: var(--card); resize: vertical;
     }
     .ds-field-input:focus { outline: none; border-color: var(--teal); }
     .ds-toggle-wrap { position: relative; display: inline-block; width: 36px; height: 20px; }
@@ -1058,7 +1055,7 @@
     }
     .ds-toggle-slider::before {
       content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%;
-      background: #fff; bottom: 3px; left: 3px; transition: transform 0.2s;
+      background: var(--card); bottom: 3px; left: 3px; transition: transform 0.2s;
     }
     .ds-toggle-wrap input:checked + .ds-toggle-slider { background: var(--teal); }
     .ds-toggle-wrap input:checked + .ds-toggle-slider::before { transform: translateX(16px); }
@@ -1070,7 +1067,7 @@
     .sn-status-active  { color: var(--ok); }
     .sn-status-inactive { color: var(--faint); }
     .sn-actions { display: flex; gap: 6px; }
-    .sn-btn-del { color: var(--danger); border-color: var(--danger-line); background: #fff5f5; }
+    .sn-btn-del { color: var(--danger); border-color: var(--danger-line); background: var(--card-2); }
     .sn-btn-del:hover { background: var(--danger-bg); }
     .qna-item.qna-inactive { opacity: 0.5; }
     .qna-header {
@@ -1092,7 +1089,7 @@
 
     /* ── Feedback & Corrections ── */
     .fb-filter-row { display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap; }
-    .fb-filter-btn { border:1px solid var(--border);background:#fff;color:var(--muted);border-radius:7px;padding:7px 12px;font:600 0.75rem var(--font);cursor:pointer; }
+    .fb-filter-btn { border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:7px;padding:7px 12px;font:600 0.75rem var(--font);cursor:pointer; }
     .fb-filter-btn.fb-filter-active { background:var(--teal-tint);border-color:#8fcbd0;color:var(--teal-dark); }
     .fb-list { display:flex;flex-direction:column;gap:12px; }
     .fb-item-head { display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--cream);background:var(--paper); }
@@ -1118,7 +1115,7 @@
     .cal-item-meta { font-size:0.72rem;color:var(--faint); }
     .cal-item-error { font-size:0.75rem;color:var(--danger);background:var(--danger-bg);border-radius:6px;padding:8px 10px;margin:10px 14px; }
     .cal-item-actions { margin-left:auto;display:flex;gap:6px; }
-    .cal-icon-btn { width:26px;height:26px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer; }
+    .cal-icon-btn { width:26px;height:26px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer; }
     .cal-icon-btn:hover { background:var(--teal-tint);color:var(--teal-dark);border-color:#8fcbd0; }
     .cal-events { padding:8px 14px 12px; }
     .cal-events-label { font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--faint);margin:6px 0; }
@@ -1176,7 +1173,7 @@
     .pk-head > div:first-child { flex:1; min-width:0; }
     .pk-title { font-weight:600; font-size:0.95rem; color:var(--ink); }
     .pk-meta { font-size:0.76rem; color:var(--muted); margin-top:2px; }
-    .pk-body { margin-top:16px; border-top:1px solid #e6eef0; padding-top:16px; }
+    .pk-body { margin-top:16px; border-top:1px solid var(--edge); padding-top:16px; }
     .pk-section { margin-bottom:18px; }
     .pk-label {
       font-size:0.72rem; text-transform:uppercase; letter-spacing:0.06em;
@@ -1185,9 +1182,9 @@
     .pk-row { display:flex; gap:8px; align-items:center; margin-bottom:6px; }
     .pk-input {
       flex:1; width:100%; padding:8px 10px; border:1px solid var(--line-strong); border-radius:7px;
-      font:inherit; font-size:0.86rem; color:var(--ink); background:#fff; resize:vertical;
+      font:inherit; font-size:0.86rem; color:var(--ink); background:var(--card); resize:vertical;
     }
-    .pk-input:focus { outline:2px solid #0c7a86; outline-offset:-1px; border-color:transparent; }
+    .pk-input:focus { outline:2px solid var(--teal-on-ink); outline-offset:-1px; border-color:transparent; }
     .pk-check {
       background: var(--warn-bg);
       border: 1px solid var(--warn-line);
@@ -1241,38 +1238,13 @@
     .cal-item      { padding: 0; overflow: hidden; border-radius: var(--r-md); }
     .ser-item      { padding: 12px 14px; margin-bottom: 10px; border-radius: var(--r-md); }
   </style>
-</head>
-<body class="settings-page">
-
-  <div class="app-wrapper">
-
-  <!-- ── Unified top nav (same as Chat view) ── -->
-  <nav class="top-nav">
-    <!-- Mobile: hamburger to open dashboard sidebar -->
-    <button class="top-nav-hamburger" id="mobileSidebarToggle" aria-label="Open menu">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="3" y1="6"  x2="21" y2="6"/>
-        <line x1="3" y1="12" x2="21" y2="12"/>
-        <line x1="3" y1="18" x2="21" y2="18"/>
-      </svg>
-    </button>
-    <!-- Brand: logo + church name -->
-    <div class="top-nav-brand">
-      <div class="top-nav-logo-initial">W</div>
-      <span class="top-nav-church">{{ church_name }}</span>
-    </div>
-    <div class="top-nav-divider"></div>
-    <!-- Mode tabs -->
-    <a href="/" class="top-nav-link">Chat</a>
-    <a href="/dashboard" class="top-nav-link active">Chatbot</a>
-    <a href="/comms" class="top-nav-link">Communications</a>
-    <!-- Desktop: user info + sign out -->
-    <div class="top-nav-right">
-      <span class="top-nav-user" title="{{ user_email }}">{{ user_email }}</span>
-      <a href="/logout" class="top-nav-signout">Sign out</a>
-    </div>
-  </nav>
-
+  <link rel="stylesheet" href="{{ url_for('static', filename='settings.css') }}">
+{% endblock %}
+{% block topbar %}
+      <button class="top-nav-hamburger" id="mobileSidebarToggle" aria-label="Show settings sections"><svg class="ico" aria-hidden="true"><use href="#i-sliders"></use></svg></button>
+      <span class="topbar-title">Chatbot &amp; settings</span>
+{% endblock %}
+{% block content %}
   <div class="db-sidebar-overlay" id="sidebarOverlay"></div>
 
   <div class="db-layout">
@@ -1537,16 +1509,10 @@
         </div>
 
       </nav>
-
-      <!-- Footer: user email on desktop sidebar; sign out is in top nav -->
-      <div class="db-sidebar-footer">
-        <span class="db-user-email">{{ user_email }}</span>
-        <a href="/logout" class="db-signout">Sign out</a>
-      </div>
     </aside><!-- /.db-sidebar -->
 
     <!-- ══════════ MAIN PANELS ══════════ -->
-    <main class="db-main" id="dbMain">
+    <div class="db-main" id="dbMain">
 
       <!-- ── Chat Logs ── -->
       <div class="db-panel" id="panel-sermon-packets">
@@ -1677,14 +1643,14 @@
         <section class="card settings-card" style="margin-top:20px;">
           <div class="settings-card-header">
             <h2 class="settings-card-title">Conversations by Day</h2>
-            <span style="font-size:0.75rem;color:#94a3b8;">Last 30 days</span>
+            <span style="font-size:0.75rem;color:var(--low);">Last 30 days</span>
           </div>
           <div class="an-chart-wrap"><canvas id="chartDailyConvs"></canvas></div>
         </section>
         <section class="card settings-card" style="margin-top:16px;">
           <div class="settings-card-header">
             <h2 class="settings-card-title">Peak Hours</h2>
-            <span style="font-size:0.75rem;color:#94a3b8;">All time, by hour of day</span>
+            <span style="font-size:0.75rem;color:var(--low);">All time, by hour of day</span>
           </div>
           <div class="an-chart-wrap"><canvas id="chartPeakHours"></canvas></div>
         </section>
@@ -1781,8 +1747,8 @@
             </div>
             <div>
               <label class="ds-field-label" style="display:flex;justify-content:space-between;">
-                Content <span style="color:#94a3b8">*</span>
-                <span id="snippetCharCount" style="font-size:0.75rem;color:#94a3b8;">0 / 1000</span>
+                Content <span style="color:var(--low)">*</span>
+                <span id="snippetCharCount" style="font-size:0.75rem;color:var(--low);">0 / 1000</span>
               </label>
               <textarea id="snippetContent" class="ds-field-input" rows="5" maxlength="1000" placeholder="Write the information the bot should know…"></textarea>
             </div>
@@ -1798,7 +1764,7 @@
                 <input type="checkbox" id="snippetActive" checked>
                 <span class="ds-toggle-slider"></span>
               </label>
-              <span style="font-size:0.85rem;color:#475569;">Active</span>
+              <span style="font-size:0.85rem;color:var(--mid);">Active</span>
             </div>
           </div>
           <div style="display:flex;gap:10px;margin-top:4px;">
@@ -1851,7 +1817,7 @@
                 <input type="checkbox" id="qnaActive" checked>
                 <span class="ds-toggle-slider"></span>
               </label>
-              <span style="font-size:0.85rem;color:#475569;">Active</span>
+              <span style="font-size:0.85rem;color:var(--mid);">Active</span>
             </div>
           </div>
           <div style="display:flex;gap:10px;margin-top:4px;">
@@ -2099,7 +2065,7 @@
           <div class="settings-card-header">
             <h2 class="settings-card-title">Local Practices</h2>
           </div>
-          <p style="font-size:0.84rem;color:#64748b;line-height:1.55;margin:0 0 16px;">
+          <p style="font-size:0.84rem;color:var(--low);line-height:1.55;margin:0 0 16px;">
             What <em>this</em> congregation does. Wesley treats these as your
             church's own practice — it will never restate them as your
             denomination's official teaching. Leave a field blank and Wesley will
@@ -2116,7 +2082,7 @@
           <div class="settings-card-header">
             <h2 class="settings-card-title">Approved Theological Q&amp;A</h2>
           </div>
-          <p style="font-size:0.84rem;color:#64748b;line-height:1.55;margin:0 0 4px;">
+          <p style="font-size:0.84rem;color:var(--low);line-height:1.55;margin:0 0 4px;">
             Pastor-approved answers outrank the denominational profile. Use them
             for anything you want worded exactly your way — baptism, Communion,
             membership, weddings.
@@ -2139,7 +2105,7 @@
           <div class="settings-card-header">
             <h2 class="settings-card-title">Planning Center</h2>
           </div>
-          <p style="font-size:0.84rem;color:#64748b;line-height:1.55;margin:0 0 16px;">
+          <p style="font-size:0.84rem;color:var(--low);line-height:1.55;margin:0 0 16px;">
             Send new guest connections from the website chat straight into
             Planning Center People — with a note about what they asked, and
             optionally into a follow-up workflow.
@@ -2199,10 +2165,11 @@
       </div>
       {% endif %}
 
-    </main><!-- /.db-main -->
+    </div><!-- /.db-main -->
 
   </div><!-- /.db-layout -->
-
+{% endblock %}
+{% block scripts %}
   <script>window.CHURCH_ID = {{ church_id }};</script>
 
   <script src="/static/team.js"></script>
@@ -2294,10 +2261,10 @@
     // fills, so they stay literal rather than var() references.
     var INTEREST_COLORS = {
       'New to Church':          '#2aadb5',
-      'Prayer Request':         '#23364f',
+      'Prayer Request':         '#9f7ae0',
       'Worship & Service Times':'#d4a843',
       'Get Connected':          '#1e8f97',
-      'Children & Family':      '#12233a',
+      'Children & Family':      '#3987e5',
     };
 
     function interestColor(area) {
@@ -2330,7 +2297,7 @@
           '</td>' +
           '<td><input class="gc-notes-inp" data-id="' + gc.id + '" data-field="notes" type="text" placeholder="Add notes…" value="' + esc(gc.notes) + '"></td>' +
           '<td style="white-space:nowrap;">' + pcoCell(gc) + '</td>' +
-          '<td style="color:#94a3b8;font-size:0.78rem;white-space:nowrap;">' + date + '</td>' +
+          '<td style="color:var(--low);font-size:0.78rem;white-space:nowrap;">' + date + '</td>' +
         '</tr>';
       }).join('');
 
@@ -2375,22 +2342,22 @@
     function pcoCell(gc) {
       if (gc.pco_sync_status === 'synced' && gc.pco_person_id) {
         var badge = '<a href="' + esc(gc.pco_url) + '" target="_blank" rel="noopener noreferrer" ' +
-          'style="font-size:0.75rem;color:#176d73;text-decoration:none;font-weight:600;">Synced ↗</a>';
+          'style="font-size:0.75rem;color:var(--teal-on-ink);text-decoration:none;font-weight:600;">Synced ↗</a>';
         return badge;
       }
       if (gc.pco_sync_status === 'syncing' || gc.pco_sync_status === 'pending') {
-        return '<span style="font-size:0.75rem;color:#64748b;">Pending</span> ' +
+        return '<span style="font-size:0.75rem;color:var(--low);">Pending</span> ' +
           '<button class="btn btn--ghost btn--xs gc-pco-retry refresh-btn-sm" data-id="' + gc.id + '">Sync now</button>';
       }
       if (gc.pco_sync_error || gc.pco_sync_status === 'partial' || gc.pco_sync_status === 'failed') {
         var state = gc.pco_person_id ? 'Partial' : 'Failed';
-        return '<span title="' + esc(gc.pco_sync_error) + '" style="cursor:help;font-size:0.75rem;color:#b91c1c;">' + state + '</span> ' +
+        return '<span title="' + esc(gc.pco_sync_error) + '" style="cursor:help;font-size:0.75rem;color:var(--danger);">' + state + '</span> ' +
           '<button class="btn btn--ghost btn--xs gc-pco-retry refresh-btn-sm" data-id="' + gc.id + '">Retry</button>';
       }
       if (allData && allData.pco_connected) {
         return '<button class="btn btn--ghost btn--xs gc-pco-retry refresh-btn-sm" data-id="' + gc.id + '">Sync</button>';
       }
-      return '<span style="color:#cbd5e0;font-size:0.75rem;">—</span>';
+      return '<span style="color:var(--low);font-size:0.75rem;">—</span>';
     }
 
     function esc(s) {
@@ -2466,16 +2433,16 @@
       var statusColor = p.awaiting_content ? '#9a7418' : '#0f8a6a';
       var html =
         '<div style="display:grid;gap:6px;margin-bottom:16px;">' +
-          '<div style="font-size:0.95rem;font-weight:600;color:#0f172a;">' + escape(p.display_name) + '</div>' +
-          '<div style="font-size:0.84rem;color:#64748b;line-height:1.55;">' + escape(p.short_description) + '</div>' +
-          '<div style="font-size:0.8rem;color:#475569;">Profile version: <strong>' + escape(p.version) + '</strong>' +
+          '<div style="font-size:0.95rem;font-weight:600;color:var(--hi);">' + escape(p.display_name) + '</div>' +
+          '<div style="font-size:0.84rem;color:var(--low);line-height:1.55;">' + escape(p.short_description) + '</div>' +
+          '<div style="font-size:0.8rem;color:var(--mid);">Profile version: <strong>' + escape(p.version) + '</strong>' +
           '</div>' +
           '<div style="font-size:0.8rem;color:' + statusColor + ';font-weight:600;">Status: ' + escape(statusLabel(p)) + '</div>' +
         '</div>';
 
       if (p.awaiting_content) {
         html +=
-          '<p style="font-size:0.83rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;' +
+          '<p style="font-size:0.83rem;color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-line);' +
           'border-radius:8px;padding:10px 12px;line-height:1.55;margin:0 0 16px;">' +
           'This profile has no reviewed denominational content yet. Wesley will not ' +
           'make claims about what your denomination officially teaches — it answers ' +
@@ -2590,8 +2557,8 @@
   </script>
 
   <script src="/widget-core.js"></script>
+  <script>if (window.Chart) { Chart.defaults.color = '#8494b0'; Chart.defaults.borderColor = 'rgba(148,176,220,.14)'; }</script>
   <script src="/static/dashboard.js"></script>
 
   </div><!-- /.app-wrapper -->
-</body>
-</html>
+{% endblock %}

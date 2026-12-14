@@ -75,7 +75,7 @@
           p.display_name ? el('div', { text: p.email, style: 'font-size:.78rem;opacity:.7;' }) : null,
           p.signed_in_with_google ? null : el('div', { text: 'Has not signed in with Google yet', style: 'font-size:.75rem;opacity:.7;' }),
         ]);
-        body.appendChild(el('tr', { style: 'border-top:1px solid rgba(0,0,0,.08);' }, [
+        body.appendChild(el('tr', { style: 'border-top:1px solid var(--edge);' }, [
           el('td', { style: 'padding:10px 6px;vertical-align:top;' }, [who]),
           el('td', { style: 'padding:10px 6px;' }, [boxes, status]),
           el('td', { text: p.last_login_at ? new Date(p.last_login_at).toLocaleString() : 'Never', style: 'padding:10px 6px;font-size:.8rem;vertical-align:top;' }),
@@ -125,7 +125,7 @@
           body.appendChild(el('tr', {}, [el('td', { text: group, colspan: String(d.roles.length + 1),
             style: 'font-weight:700;padding:14px 6px 6px;' })]));
         }
-        var row = el('tr', { style: 'border-top:1px solid rgba(0,0,0,.06);' }, [el('td', { text: p.label, style: 'padding:6px;' })]);
+        var row = el('tr', { style: 'border-top:1px solid var(--line-light);' }, [el('td', { text: p.label, style: 'padding:6px;' })]);
         d.roles.forEach(function (r) {
           var locked = (d.locked[r.key] || []).indexOf(p.key) !== -1;
           var box = el('input', { type: 'checkbox', 'aria-label': r.label + ': ' + p.label });
@@ -161,7 +161,7 @@
         return el('th', { text: h, style: 'text-align:left;padding:6px;' }); }))]));
       var body = el('tbody');
       d.entries.forEach(function (e) {
-        body.appendChild(el('tr', { style: 'border-top:1px solid rgba(0,0,0,.06);vertical-align:top;' }, [
+        body.appendChild(el('tr', { style: 'border-top:1px solid var(--line-light);vertical-align:top;' }, [
           el('td', { text: new Date(e.at).toLocaleString(), style: 'padding:6px;white-space:nowrap;' }),
           el('td', { text: e.email || '', style: 'padding:6px;' }),
           el('td', { text: e.action, style: 'padding:6px;' }),

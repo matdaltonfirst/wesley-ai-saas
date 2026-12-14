@@ -1,53 +1,164 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="csrf-token" content="{{ csrf_token() }}" />
-  <title>Home</title>
-  {% include 'partials/head.html' %}
-  <style>
-    body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--font); }
-    header { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; background:#0e1a2b; color:#fff; }
-    header a { color:#fff; margin-left:16px; font-size:.9rem; }
-    main { max-width:880px; margin:0 auto; padding:32px 20px 64px; }
-    h1 { font-size:1.5rem; margin:0 0 4px; }
-    .sub { opacity:.7; margin:0 0 28px; font-size:.92rem; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; }
-    .card { display:block; background:#fff; border:1px solid rgba(0,0,0,.08); border-radius:14px; padding:18px; text-decoration:none; color:inherit; }
-    .card:hover, .card:focus-visible { border-color:var(--teal, #2aadb5); outline:none; box-shadow:0 0 0 3px rgba(42,173,181,.25); }
-    .count { font-size:2rem; font-weight:800; line-height:1; margin-bottom:6px; }
-    .title { font-weight:700; }
-    .note { font-size:.82rem; opacity:.7; margin-top:2px; }
-    .attn { margin:0 0 28px; } .attn h2 { font-size:1.05rem; margin:0 0 10px; }
-    .alert { display:flex; justify-content:space-between; gap:14px; align-items:flex-start; background:#fff; border:1px solid rgba(0,0,0,.08); border-left:5px solid #c58b00; border-radius:12px; padding:12px 16px; margin-bottom:10px; }
-    .alert.high { border-left-color:#c0432b; } .alert .t { font-weight:700; } .alert .d { font-size:.86rem; opacity:.8; margin-top:2px; max-width:68ch; }
-    .alert .go { font-size:.88rem; margin-top:6px; display:inline-block; }
-    .alert button { font:inherit; font-size:.8rem; border:1px solid rgba(0,0,0,.15); background:#fff; border-radius:8px; padding:5px 10px; cursor:pointer; white-space:nowrap; }
-    .alert button:focus-visible, .alert a:focus-visible { outline:3px solid rgba(42,173,181,.5); outline-offset:2px; }
-    .clear { opacity:.7; font-size:.92rem; }
-  </style>
-</head>
-<body>
-  <header>
-    <strong>{{ church_name }}</strong>
-    <span>{{ user_email }} <a href="/logout">Sign out</a></span>
-  </header>
-  <main>
-    <h1>Hello, {{ name }}</h1>
-    <p class="sub">{% if role_labels %}{{ role_labels | join(' and ') }}{% else %}No role assigned yet. Ask an admin.{% endif %}</p>
-    <section class="attn" aria-labelledby="attnH"><h2 id="attnH">Needs attention</h2><div id="attn" aria-live="polite"><p class="clear">Checking...</p></div></section>
-    <div class="grid">
-      {% for c in cards %}
-      <a class="card" href="{{ c.link }}">
-        {% if c.count is not none %}<div class="count">{{ c.count }}</div>{% endif %}
-        <div class="title">{{ c.title }}</div>
-        <div class="note">{{ c.note }}</div>
-      </a>
+{% extends 'layout.html' %}
+{% set active_nav = 'home' %}
+{% block title %}Home · {{ church_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='home.css') }}">{% endblock %}
+
+{% macro num(v, estimate=false) %}{% if v is none %}–{% else %}{% if estimate %}~{% endif %}{{ '{:,}'.format(v) }}{% endif %}{% endmacro %}
+
+{% macro delta(c, comparable=true) %}
+  {% if c is none %}<span class="delta none">No prior week to compare</span>
+  {% elif not comparable %}<span class="delta none">Platforms differ from the week before</span>
+  {% else %}<span class="delta {{ 'up' if c.diff > 0 else 'down' if c.diff < 0 else 'none' }}">{{ '▲' if c.diff > 0 else '▼' if c.diff < 0 else '—' }} {% if c.pct is not none %}{{ c.pct | abs }}%{% else %}{{ '{:,}'.format(c.diff | abs) }}{% endif %}</span> <span class="vs">vs week before</span>{% endif %}
+{% endmacro %}
+
+{% macro spark(values, tone) %}
+  {% set have = values | reject('none') | list %}
+  {% if have | length >= 2 %}
+  {% set hi = have | max %}{% set lo = have | min %}{% set span = (hi - lo) or 1 %}
+  <svg class="spark {{ tone }}" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
+    <polyline fill="none" vector-effect="non-scaling-stroke" points="{% for v in values %}{% if v is not none %}{{ (loop.index0 * 100 / (values|length - 1)) | round(1) }},{{ (25 - (v - lo) * 22 / span) | round(1) }} {% endif %}{% endfor %}"/>
+  </svg>
+  {% else %}<div class="spark-none">Trend needs two weeks</div>{% endif %}
+{% endmacro %}
+
+{% block content %}
+<header class="hello">
+  <div>
+    <h1>{{ greeting }}{% if first_name %}, {{ first_name }}{% endif %}</h1>
+    <p class="sub">{{ d.today.strftime('%A, %B %-d') }} · {% if role_labels %}{{ role_labels | join(' and ') }}{% else %}No role assigned yet. Ask an admin.{% endif %}</p>
+  </div>
+  {% if d.streaming %}
+  <div class="week" role="group" aria-label="Reporting week">
+    <a href="/home?week={{ d.streaming.prev_week }}" aria-label="Previous week">‹</a>
+    <span><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ d.week_label }}</span>
+    {% if d.streaming.next_week %}<a href="/home?week={{ d.streaming.next_week }}" aria-label="Next week">›</a>{% else %}<i aria-hidden="true">›</i>{% endif %}
+  </div>
+  {% endif %}
+</header>
+
+{% if shell_can_chat() %}
+<div class="chips" aria-label="Quick questions for Wesley">
+  <span>Try asking</span>
+  {% for q in ['What is on the calendar this week?', 'Draft this week’s social posts', 'What is our volunteer policy?'] %}
+  <button type="button" data-ask="{{ q }}">{{ q }}</button>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if d.streaming %}
+{% set s = d.streaming %}
+{% if d.showing_earlier %}<p class="notice">No numbers are in yet for this week ({{ d.current_label }}), so these are from the week of {{ d.week_label }}.</p>{% endif %}
+
+<section class="stats" aria-label="Worship numbers for {{ d.week_label }}">
+  <div class="card stat blue">
+    <span class="label">Total views</span>
+    <strong class="value">{{ num(s.total, s.estimate) }}</strong>
+    {% if s.total is none %}<span class="delta none">No numbers for this week</span>{% else %}{{ delta(s.change, s.comparable) }}{% endif %}
+  </div>
+  <div class="card stat green">
+    <span class="label">Highest peak watching</span>
+    <strong class="value">{{ num(s.peak) }}</strong>
+    {% if s.peak is none %}<span class="delta none">Not reported</span>{% else %}{{ delta(s.peak_change) }}{% endif %}
+  </div>
+  <div class="card stat amber">
+    <span class="label">Watch minutes</span>
+    <strong class="value">{{ num(s.minutes) }}</strong>
+    {% if s.minutes is none %}<span class="delta none">Not reported</span>{% else %}{{ delta(s.minutes_change) }}{% endif %}
+  </div>
+  <div class="card actions">
+    <span class="label">Get the data</span>
+    <a href="{{ s.export_url }}"><svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg>Download this week (CSV)</a>
+    <a href="/streaming"><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg>Full history and entry</a>
+  </div>
+</section>
+
+<section class="sources" aria-label="Views by platform">
+  {% for p in s.sources %}
+  <div class="card source">
+    <div class="source-top"><span><i class="dot {{ p.key }}"></i>{{ p.label }}</span>{% if p.value is not none and p.change and p.change.pct is not none %}<span class="delta {{ 'up' if p.change.diff > 0 else 'down' if p.change.diff < 0 else 'none' }}">{{ '▲' if p.change.diff > 0 else '▼' if p.change.diff < 0 else '—' }} {{ p.change.pct | abs }}%</span>{% endif %}</div>
+    <strong class="value">{{ num(p.value, p.estimate) }}</strong>
+    <span class="vs">{% if p.value is none %}Nothing reported this week{% else %}views{% endif %}</span>
+    {{ spark(p.spark, p.key) }}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<div class="split">
+  {% if d.streaming %}
+  <section class="card chart-card" aria-labelledby="chartH">
+    <div class="head"><div><h2 id="chartH">Views by week</h2><p class="vs">Twelve weeks through {{ d.week_label }}. Views, not people.</p></div>
+      <ul class="legend">{% for p in d.streaming.sources %}<li><i class="dot {{ p.key }}"></i>{{ p.label }}</li>{% endfor %}</ul></div>
+    <div id="chart" class="chart"></div>
+    <details><summary>Show as a table</summary>
+      <div class="scroll"><table><thead><tr><th>Week of</th>{% for p in d.streaming.sources %}<th>{{ p.label }}</th>{% endfor %}<th>Total</th></tr></thead>
+      <tbody>{% for w in d.streaming.chart | reverse %}<tr><td>{{ w.label }}</td>{% for p in d.streaming.sources %}<td>{{ num(w['values'][p.key], p.estimate) }}</td>{% endfor %}<td>{{ num(w.total, w['values']['facebook'] is not none) }}</td></tr>{% endfor %}</tbody></table></div>
+    </details>
+    <p class="fine">~ Facebook views are estimates: 3-second views × 0.26, to approximate viewers who stayed at least a minute. Totals that include Facebook are estimates too.</p>
+  </section>
+  {% endif %}
+
+  <section class="card attn-card" aria-labelledby="attnH">
+    <div class="head"><h2 id="attnH">Needs attention</h2></div>
+    <div id="attn" aria-live="polite"><p class="vs">Checking…</p></div>
+  </section>
+</div>
+
+<div class="panels">
+  {% if d.events is not none %}
+  <section class="card" aria-labelledby="evH">
+    <div class="head"><div><h2 id="evH">This week</h2><p class="vs">{{ d.current_label }}</p></div></div>
+    {% if d.events %}
+    <ul class="events">
+      {% for e in d.events %}
+      <li class="{{ 'past' if e.past }} {{ 'today' if e.today }}"><span class="date"><b>{{ e.num }}</b>{{ e.day }}</span><span><strong>{{ e.title }}</strong><small>{{ e.time }}{% if e.where %} · {{ e.where }}{% endif %}</small></span></li>
       {% endfor %}
-    </div>
-    {% if not cards %}<p>Nothing is available to you yet. An admin can give you a role.</p>{% endif %}
-  </main>
-  <script src="/static/home_attention.js"></script>
-</body>
-</html>
+    </ul>
+    {% else %}<p class="empty-note">No events this week on Planning Center or the connected calendars.</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="card" aria-labelledby="workH">
+    <div class="head"><h2 id="workH">Your queues</h2></div>
+    {% if d.work %}
+    <ul class="work">
+      {% for w in d.work %}
+      <li><a href="{{ w.link }}"><svg class="ico" aria-hidden="true"><use href="#i-{{ w.icon }}"></use></svg><span><strong>{{ w.title }}</strong><small>{{ w.note }}</small></span>{% if w.count is not none %}<b class="count{% if not w.count %} zero{% endif %}">{{ w.count }}</b>{% endif %}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty-note">Nothing is available to you yet. An admin can give you a role.</p>{% endif %}
+  </section>
+
+  {% if d.posts is not none %}
+  <section class="card" aria-labelledby="postH">
+    <div class="head"><div><h2 id="postH">Social posts</h2><p class="vs">Most engaged, {{ d.week_label }}</p></div></div>
+    {% if d.posts %}
+    <ul class="list">
+      {% for p in d.posts %}
+      <li><strong>{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.caption }}</a>{% else %}{{ p.caption }}{% endif %}</strong>
+        <small>{{ p.platform }} · {{ p.when }} · {{ num(p.reach) }} reached · {{ num(p.engagements) }} engagements</small></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty-note">No Facebook or Instagram posts synced for this week.</p>{% endif %}
+    {% if d.email is not none %}
+    <h3>Email</h3>
+    {% if d.email %}<ul class="list">{% for m in d.email %}<li><strong>{{ m.name }}</strong><small>{{ num(m.sends) }} sent{% if m.open_rate is not none %} · {{ m.open_rate }}% opened{% endif %} · {{ num(m.clicks) }} clicks</small></li>{% endfor %}</ul>
+    {% else %}<p class="empty-note">No email campaigns sent that week.</p>{% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+
+{% if d.sources %}
+<section class="feeds" aria-label="Where the data comes from">
+  <span>Data sources</span>
+  {% for c in d.sources %}<a href="/integrations" class="feed {{ c.tone }}" title="{{ c.headline }}"><i></i>{{ c.label }}<small>{{ c.headline }}</small></a>{% endfor %}
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if d.streaming %}<script type="application/json" id="chartData">{{ {'weeks': d.streaming.chart, 'series': d.streaming.sources} | tojson }}</script>
+<script src="{{ url_for('static', filename='home_chart.js') }}"></script>{% endif %}
+<script src="{{ url_for('static', filename='home_attention.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,212 @@
+"""Everything the home page shows, worked out from stored data for one reporting week.
+
+Two clocks are used on purpose. *Numbers* follow the chosen week (by default the newest week that
+has any, since on Sunday morning the current one is still empty). *Events* always follow the
+calendar week we are actually in. A section the person may not see is left as None.
+"""
+
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+import checklists as C
+import streaming
+from organization import get_org
+from permissions import can
+
+SPARK_WEEKS = 8
+
+
+def _zone():
+    try:
+        return ZoneInfo(get_org().timezone or "America/New_York")
+    except Exception:
+        return ZoneInfo("America/New_York")
+
+
+def _to_local(dt: datetime) -> datetime:
+    return dt.replace(tzinfo=ZoneInfo("UTC")).astimezone(_zone()).replace(tzinfo=None)
+
+
+def _to_utc(day: date) -> datetime:
+    """Naive UTC moment at which the church's local *day* begins."""
+    return datetime.combine(day, time.min, _zone()).astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+
+
+def greeting_word() -> str:
+    hour = datetime.now(_zone()).hour
+    return "Good morning" if hour < 12 else "Good afternoon" if hour < 17 else "Good evening"
+
+
+def short(d: date) -> str:
+    return d.strftime("%b %-d")
+
+
+# ── Streaming ────────────────────────────────────────────────────────────────
+
+def _pick_week(requested: str, today: date):
+    current = streaming.week_start(today)
+    if requested:
+        try:
+            earliest = current - timedelta(weeks=103)
+            # Clamp before snapping to Sunday: year-1 dates overflow the week arithmetic.
+            return streaming.week_start(min(max(date.fromisoformat(requested), earliest), today))
+        except ValueError:
+            pass
+    for w in reversed(streaming.weekly_summary(12, today)["weeks"]):
+        if w["total_views"] is not None:
+            return date.fromisoformat(w["week_start"])
+    return current
+
+
+def _change(new, old):
+    if new is None or old is None:
+        return None
+    pct = None if old == 0 else round((new - old) / old * 100, 1)
+    return {"diff": new - old, "pct": pct}
+
+
+def _streaming(selected: date, today: date) -> dict:
+    weeks = streaming.weekly_summary(12, selected)["weeks"]
+    this, prev = weeks[-1], weeks[-2]
+    sources = []
+    for key, label in streaming.PLATFORMS.items():
+        series = [w["platforms"].get(key, {}).get("total_views") for w in weeks]
+        if key == "other" and all(v is None for v in series):
+            continue
+        sources.append({
+            "key": key, "label": label, "value": series[-1], "estimate": key == "facebook",
+            "change": _change(series[-1], prev["platforms"].get(key, {}).get("total_views")),
+            "spark": series[-SPARK_WEEKS:],
+        })
+    facebook = this["platforms"].get("facebook", {}).get("total_views") is not None
+    current = streaming.week_start(today)
+    return {
+        "total": this["total_views"], "estimate": facebook,
+        "change": _change(this["total_views"], prev["total_views"]), "comparable": this["comparable"],
+        "peak": this["highest_peak"], "peak_change": _change(this["highest_peak"], prev["highest_peak"]),
+        "minutes": this["watch_minutes"], "minutes_change": _change(this["watch_minutes"], prev["watch_minutes"]),
+        "sources": sources,
+        "platforms_reporting": this["platforms_with_views"],
+        "chart": [{"week": w["week_start"], "label": short(date.fromisoformat(w["week_start"])),
+                   "total": w["total_views"],
+                   "values": {k: w["platforms"].get(k, {}).get("total_views") for k in streaming.PLATFORMS}}
+                  for w in weeks],
+        "prev_week": (selected - timedelta(weeks=1)).isoformat(),
+        "next_week": (selected + timedelta(weeks=1)).isoformat() if selected < current else None,
+        "export_url": f"/api/streaming/export.csv?start={selected.isoformat()}&end={(selected + timedelta(days=6)).isoformat()}",
+    }
+
+
+# ── This week ────────────────────────────────────────────────────────────────
+
+def _events(today: date) -> list:
+    """This calendar week from Planning Center and the calendar feeds, without doubles."""
+    from models import CalendarEvent, PcoEvent
+    start = streaming.week_start(today)
+    end = start + timedelta(days=7)
+    found = {}
+
+    def add(title, when, all_day, where):
+        key = (title.strip().lower(), when.date(), None if all_day else when.time())
+        found.setdefault(key, {"title": title, "when": when, "all_day": all_day, "where": where or ""})
+
+    for e in PcoEvent.query.filter(PcoEvent.starts_at >= _to_utc(start), PcoEvent.starts_at < _to_utc(end),
+                                   PcoEvent.removed_at.is_(None)).all():
+        add(e.name, _to_local(e.starts_at), e.all_day, e.location)
+    lo, hi = datetime.combine(start, time.min), datetime.combine(end, time.min)
+    for e in CalendarEvent.query.filter(CalendarEvent.starts_at >= lo, CalendarEvent.starts_at < hi).all():
+        add(e.title, e.starts_at, e.all_day, e.location)
+    out = sorted(found.values(), key=lambda e: e["when"])
+    for e in out:
+        day = e["when"].date()
+        e["day"], e["num"] = e["when"].strftime("%a"), day.day
+        e["time"] = "All day" if e["all_day"] else e["when"].strftime("%-I:%M %p")
+        e["past"], e["today"] = day < today, day == today
+    return out
+
+
+def _posts(selected: date) -> list:
+    from models import SocialPost
+    rows = SocialPost.query.filter(SocialPost.created_at >= _to_utc(selected),
+                                   SocialPost.created_at < _to_utc(selected + timedelta(days=7))).all()
+    rows.sort(key=lambda p: (p.engagements or 0, p.reach or 0), reverse=True)
+    return [{"platform": p.platform.title(), "caption": p.caption or "(no caption)", "link": p.permalink
+             if (p.permalink or "").startswith("https://") else None,
+             "reach": p.reach, "engagements": p.engagements,
+             "when": short(_to_local(p.created_at).date())} for p in rows[:5]]
+
+
+def _email(selected: date) -> list:
+    from models import EmailCampaign
+    rows = (EmailCampaign.query.filter(EmailCampaign.sent_at >= _to_utc(selected),
+                                       EmailCampaign.sent_at < _to_utc(selected + timedelta(days=7)))
+            .order_by(EmailCampaign.sent_at.desc()).limit(4).all())
+    return [{"name": c.name or "Untitled email", "sends": c.sends, "opens": c.opens, "clicks": c.clicks,
+             "open_rate": round(c.opens / c.sends * 100) if c.sends and c.opens is not None else None}
+            for c in rows]
+
+
+# ── Work waiting ─────────────────────────────────────────────────────────────
+
+def work_items() -> list:
+    """The queues this person works, each with a live count."""
+    from models import AnswerFeedback, Checklist, CommsRequest, GuestConnection, SermonPacket
+    items = []
+
+    def add(title, link, count, note, icon):
+        items.append({"title": title, "link": link, "count": count, "note": note, "icon": icon})
+
+    if can("guests.read"):
+        add("Guests to follow up", "/dashboard#guest-connections",
+            GuestConnection.query.filter_by(status="new").count(), "New website guest connections", "users")
+    if can("requests.manage"):
+        add("Communications queue", "/comms/admin", CommsRequest.query.filter(
+            CommsRequest.status.in_(["in_queue", "in_progress"])).count(), "Waiting or in progress", "inbox")
+    elif can("requests.submit"):
+        add("Request from communications", "/comms/new", None, "Flyers, graphics and video", "plus-circle")
+    if can("sunday.read"):
+        import review
+        add("Sunday Content", "/dashboard#sermon-packets",
+            SermonPacket.query.filter_by(status="ready").count(), "Packets ready to review", "file")
+        add("Sermon content review", "/review", len(review.waiting_for_approval()),
+            "Sermons waiting for approval", "pen")
+    if can("events.read"):
+        add("Event checklists", "/checklists", Checklist.query.filter_by(status="active").count(),
+            "Active for upcoming events", "check-circle")
+    if can("chatlogs.write"):
+        add("Chatbot answers to correct", "/dashboard#feedback",
+            AnswerFeedback.query.filter_by(status="open").count(), "Flagged or thumbs-down", "message")
+    return items
+
+
+def data_sources() -> list:
+    import connectors
+    from connectors import runner
+    out = []
+    for c in connectors.all_connectors():
+        h = runner.health(c)
+        tone = ("ok" if h.status == "healthy" else "bad" if h.status in ("failing", "needs_reconnect")
+                else "warn" if h.status == "stale" else "off")
+        out.append({"label": c.label, "tone": tone, "headline": h.headline})
+    return out
+
+
+# ── The page ─────────────────────────────────────────────────────────────────
+
+def build(requested_week: str = None, today: date = None) -> dict:
+    today = today or C.today_local()
+    selected = _pick_week(requested_week, today)
+    current = streaming.week_start(today)
+    return {
+        "today": today,
+        "week_label": f"{short(selected)} – {short(selected + timedelta(days=6))}",
+        "is_current_week": selected == current,
+        "current_label": f"{short(current)} – {short(current + timedelta(days=6))}",
+        "showing_earlier": not requested_week and selected != current,
+        "streaming": _streaming(selected, today) if can("streaming.read") else None,
+        "events": _events(today) if can("data.calendar") else None,
+        "posts": _posts(selected) if can("streaming.read") else None,
+        "email": _email(selected) if can("data.email_stats") else None,
+        "work": work_items(),
+        "sources": data_sources() if can("integrations.read") else None,
+    }

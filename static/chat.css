@@ -1,0 +1,15 @@
+/* Chat inside the shared frame. Loaded after style.css. */
+.chat-page .stage > main > .layout { flex: 1; min-width: 0; }
+.chat-page .sidebar { background: #0d1a31; }
+.chat-page .chat-main { background: transparent; }
+.chat-page .input-section { background: transparent; }
+.chat-page .input-card { background: var(--card); border-color: var(--teal-line); }
+.shell.chat-page .send-btn { color: #04222a; }
+.shell .top-nav-hamburger, .shell .top-nav-new-chat { color: var(--hi); }
+@media (max-width: 768px) {
+  .chat-page .sidebar { top: 66px; height: calc(100% - 66px); height: calc(100dvh - 66px); }
+  .chat-page .sidebar-backdrop { top: 66px; }
+}
+.chat-page .suggestion-btn { background: var(--card); border-color: var(--edge); color: var(--hi); }
+.chat-page .suggestion-btn:hover { border-color: var(--teal); background: var(--card-2); }
+.chat-page .source-chip { color: var(--teal-dark); background: var(--teal-tint); border-color: var(--teal-line); }

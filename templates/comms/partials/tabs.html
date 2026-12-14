@@ -1,0 +1,6 @@
+<nav class="subnav" aria-label="Communications">
+  {% for key, label, href in [('overview', 'Overview', '/comms'), ('new', 'New request', '/comms/new'), ('mine', 'My requests', '/comms/my-requests')] %}
+  <a href="{{ href }}"{% if comms_tab == key %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+  {% if user_role == 'admin' %}<a href="/comms/admin"{% if comms_tab == 'queue' %} class="active" aria-current="page"{% endif %}>Queue</a>{% endif %}
+</nav>

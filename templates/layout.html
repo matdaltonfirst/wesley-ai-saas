@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>{% block title %}Wesley AI{% endblock %}</title>
+  {% include 'partials/head.html' %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='shell.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="shell {% block body_class %}{% endblock %}">
+  {% include 'partials/icons.html' %}
+  <a class="skip" href="#main">Skip to content</a>
+
+  <aside class="side" id="side">
+    <a class="side-brand" href="/home">
+      <span class="side-mark" aria-hidden="true">W</span>
+      <span><strong>Wesley AI</strong><small>{{ church_name }}</small></span>
+    </a>
+    <nav aria-label="Main">
+      {% for item in shell_nav(active_nav) %}
+      <a href="{{ item.href }}" class="side-link{% if item.active %} active{% endif %}"{% if item.active %} aria-current="page"{% endif %}>
+        <svg class="ico" aria-hidden="true"><use href="#i-{{ item.icon }}"></use></svg>{{ item.label }}
+      </a>
+      {% endfor %}
+    </nav>
+    <div class="side-foot">
+      <span title="{{ user_email }}">{{ user_email }}</span>
+      <a href="/logout"><svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg>Sign out</a>
+    </div>
+  </aside>
+  <div class="side-shade" id="shade"></div>
+
+  <div class="stage">
+    <div class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-controls="side" aria-expanded="false"><svg class="ico"><use href="#i-menu"></use></svg></button>
+      {% block topbar %}
+      {% if shell_can_chat() %}
+      <form class="ask" id="askForm" role="search">
+        <svg class="ico" aria-hidden="true"><use href="#i-sparkle"></use></svg>
+        <input id="askInput" type="text" maxlength="2000" autocomplete="off" aria-label="Ask Wesley a question" placeholder="Ask Wesley anything: policy, events, sermons…">
+        <kbd aria-hidden="true">/</kbd>
+        <button type="submit">Ask</button>
+      </form>
+      {% endif %}
+      {% endblock %}
+    </div>
+    <main id="main">{% block content %}{% endblock %}</main>
+  </div>
+  <script src="{{ url_for('static', filename='shell.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

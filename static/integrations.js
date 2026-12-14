@@ -56,7 +56,7 @@
         el('span', { class: 'pill ' + i.status, text: STATUS[i.status] || i.status }),
       ]),
       el('p', { class: 'detail', text: (i.detail && i.headline && i.detail.indexOf(i.headline) === 0) ? i.detail : [i.headline, i.detail].filter(Boolean).join('. ').replace(/\.\.$/, '.') }),
-      (i.runs.length && i.runs[0].warnings && i.runs[0].warnings.length) ? el('p', { class: 'detail', style: 'color:#8a5a00', text: 'The last sync finished with notes: ' + i.runs[0].warnings.join(' | ') }) : el('span'),
+      (i.runs.length && i.runs[0].warnings && i.runs[0].warnings.length) ? el('p', { class: 'detail', style: 'color:var(--warn)', text: 'The last sync finished with notes: ' + i.runs[0].warnings.join(' | ') }) : el('span'),
       el('div', { class: 'meta', text: (i.account ? 'Connected as ' + i.account + '. ' : '') + (i.status === 'manual' ? '' : 'Last good sync: ' + ago(i.last_success_at) + (i.interval_minutes ? '. Syncs every ' + i.interval_minutes + ' minutes.' : '.')) }),
       actions, runs,
     ]);

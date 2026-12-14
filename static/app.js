@@ -350,3 +350,13 @@ backdrop.addEventListener("click", closeSidebar);
 bindSuggestions();
 loadConversations();
 inputField.focus();
+
+// A question typed into the "Ask Wesley" bar on another page. It travels in sessionStorage, never in
+// the URL, so a link from elsewhere cannot make a signed-in person send something.
+const pendingQuestion = sessionStorage.getItem("wesley.ask");
+if (pendingQuestion) {
+  sessionStorage.removeItem("wesley.ask");
+  inputField.value = pendingQuestion;
+  inputField.dispatchEvent(new Event("input"));
+  sendMessage();
+}

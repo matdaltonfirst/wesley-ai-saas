@@ -267,6 +267,9 @@ def create_app(testing: bool = False) -> Flask:
 
     # ── Security headers ─────────────────────────────────────────────────────
 
+    from nav import template_globals
+    _app.context_processor(template_globals)
+
     @_app.after_request
     def set_security_headers(response):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")

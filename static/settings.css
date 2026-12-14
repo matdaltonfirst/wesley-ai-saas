@@ -1,0 +1,8 @@
+.settings-page .db-layout { flex: 1; min-width: 0; }
+.settings-page .db-main { background: transparent; }
+.settings-page .db-sidebar { border-right: 1px solid var(--edge); }
+.shell.settings-page .teal-btn { color: #04222a; }
+/* The website-widget preview stays light on purpose: it shows what visitors see. */
+.shell.settings-page .stat { background: var(--card); border-color: var(--edge); }
+.shell.settings-page .doc-visibility-badge.staff-only { background: var(--cream); color: var(--hi); }
+.shell.settings-page .wai-preview-frame input { background-color: #fff; color: #12233a; }

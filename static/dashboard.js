@@ -539,15 +539,15 @@ let _topicsChart  = null;
 
 const CHART_TEAL        = "#2aadb5";
 const CHART_TEAL_FILL   = "rgba(42,173,181,0.15)";
-const CHART_GRID_COLOR  = "#f4f2ee";
+const CHART_GRID_COLOR  = "rgba(148,176,220,.13)";
 const CHART_TICK_FONT   = { size: 11, family: "'DM Sans', sans-serif" };
 
 /* Categorical series colours drawn from the brand rather than a stock rainbow:
    teal and ink carry the weight, gold and terracotta separate the tail. Chart.js
    needs literal values, so these cannot be var() references. */
 const CHART_PALETTE = [
-  "#2aadb5", "#12233a", "#d4a843", "#1e8f97", "#5b6474",
-  "#7fd6db", "#23364f", "#c8472f", "#a9b2bd",
+  "#2aadb5", "#3987e5", "#d4a843", "#1e8f97", "#5b6474",
+  "#7fd6db", "#9f7ae0", "#c8472f", "#a9b2bd",
 ];
 
 function anFormatDate(iso) {
@@ -689,7 +689,7 @@ async function loadTopicsAnalytics() {
             data: nonEmpty.map(c => c.count),
             backgroundColor: palette.slice(0, nonEmpty.length),
             borderWidth: 2,
-            borderColor: "#fff",
+            borderColor: "#12213a",
           }]
         },
         options: {
@@ -760,7 +760,7 @@ async function loadSentimentAnalytics() {
         </div>
         <section class="settings-card" style="margin-top:16px;">
           <div class="an-progress-wrap">
-            <div style="font-size:0.875rem;font-weight:600;color:#334155;margin-bottom:6px;">Response Confidence</div>
+            <div style="font-size:0.875rem;font-weight:600;color:var(--mid);margin-bottom:6px;">Response Confidence</div>
             <div class="an-progress-bar-outer">
               <div class="an-progress-bar-inner" style="width:${d.confident_pct}%"></div>
             </div>
@@ -779,14 +779,14 @@ async function loadSentimentAnalytics() {
         tableEl.innerHTML = '<div class="an-empty">Great job! No low-confidence conversations found.</div>';
       } else {
         tableEl.innerHTML = `
-          <p style="font-size:0.8125rem;color:#64748b;padding:12px 14px 4px;">These conversations suggest your document library may need updates in these areas.</p>
+          <p style="font-size:0.8125rem;color:var(--low);padding:12px 14px 4px;">These conversations suggest your document library may need updates in these areas.</p>
           <table class="an-table">
             <thead><tr><th>Opening Question</th><th>Bot Response</th><th>Date</th></tr></thead>
             <tbody>
               ${d.needs_attention.map(a => `
                 <tr>
                   <td style="max-width:200px;white-space:normal;">${esc(a.question)}</td>
-                  <td style="max-width:260px;white-space:normal;color:#94a3b8;">${esc(a.response_snippet)}${a.response_snippet.length >= 200 ? "…" : ""}</td>
+                  <td style="max-width:260px;white-space:normal;color:var(--low);">${esc(a.response_snippet)}${a.response_snippet.length >= 200 ? "…" : ""}</td>
                   <td style="white-space:nowrap">${esc(formatWconvDate(a.date))}</td>
                 </tr>`).join("")}
             </tbody>
@@ -963,7 +963,7 @@ async function loadSermons() {
               ${esc(formatWconvDate(s.published_at))}
               ${s.series ? " · " + esc(s.series) : ""}
               ${s.scriptures ? " · " + esc(s.scriptures) : ""}
-              · <a href="${esc(s.video_url)}" target="_blank" rel="noopener noreferrer" style="color:#176d73;">Watch ↗</a>
+              · <a href="${esc(s.video_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--teal-on-ink);">Watch ↗</a>
             </div>
           </div>
           <button class="cal-icon-btn ser-remove" data-id="${s.id}" data-title="${esc(s.title)}" title="Remove from Wesley's knowledge">
@@ -991,7 +991,7 @@ async function loadSermons() {
     body.innerHTML = `
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
         <span style="width:8px;height:8px;border-radius:50%;background:#16a34a;"></span>
-        <span style="font-size:0.86rem;font-weight:600;color:#0f172a;">${esc(st.channel_title || "Channel connected")}</span>
+        <span style="font-size:0.86rem;font-weight:600;color:var(--hi);">${esc(st.channel_title || "Channel connected")}</span>
         <button class="refresh-btn-sm" id="sermonCheckBtn" style="margin-left:auto;">Check for new sermons</button>
         <button class="refresh-btn-sm" id="sermonRebuildBtn">Rebuild summaries</button>
         <button class="cancel-btn" id="sermonDisconnectBtn">Disconnect</button>
@@ -1105,7 +1105,7 @@ async function loadIntegrations() {
         <a class="teal-btn" href="/pco/connect" style="text-decoration:none;display:inline-block;">
           Connect Planning Center
         </a>
-        <p style="font-size:0.76rem;color:#94a3b8;margin:10px 0 0;">
+        <p style="font-size:0.76rem;color:var(--low);margin:10px 0 0;">
           You'll sign in on Planning Center's website and approve access to People.
           Wesley never sees your Planning Center password.
         </p>` : '<div class="an-empty">Ask a church administrator to connect Planning Center.</div>';
@@ -1115,12 +1115,12 @@ async function loadIntegrations() {
     body.innerHTML = `
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
         <span style="width:8px;height:8px;border-radius:50%;background:#16a34a;"></span>
-        <span style="font-size:0.86rem;font-weight:600;color:#0f172a;">
+        <span style="font-size:0.86rem;font-weight:600;color:var(--hi);">
           Connected${st.organization_name ? " to " + esc(st.organization_name) : ""}
         </span>
         ${st.can_manage ? '<button class="cancel-btn" id="pcoDisconnectBtn" style="margin-left:auto;">Disconnect</button>' : ''}
       </div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;color:#334155;margin-bottom:14px;cursor:pointer;">
+      <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;color:var(--mid);margin-bottom:14px;cursor:pointer;">
         <input type="checkbox" id="pcoAutoSync" ${st.auto_sync ? "checked" : ""} ${st.can_manage ? "" : "disabled"}>
         Automatically send new guest connections to Planning Center People
       </label>
@@ -1128,7 +1128,7 @@ async function loadIntegrations() {
       <select class="ds-field-input" id="pcoWorkflowSel" style="max-width:380px;" ${st.can_manage ? "" : "disabled"}>
         <option value="">Loading workflows…</option>
       </select>
-      <div id="pcoMsg" style="font-size:0.78rem;margin-top:10px;color:#176d73;"></div>`;
+      <div id="pcoMsg" style="font-size:0.78rem;margin-top:10px;color:var(--teal-on-ink);"></div>`;
 
     if (st.can_manage) {
       document.getElementById("pcoDisconnectBtn").addEventListener("click", async () => {
@@ -1354,7 +1354,7 @@ function renderFeedback() {
     }).join("");
     const cleanAnswer = item.answer.replace(/\s*\[(?:sources?\s*)?[\d,\s]+\]/gi, "").trim();
     const resolvedCopy = item.status === "corrected"
-      ? `<div class="fb-comment" style="background:#ecfdf5;color:#166534;">Published correction: ${esc(item.corrected_answer)}</div>`
+      ? `<div class="fb-comment" style="background:var(--ok-bg);color:var(--ok);">Published correction: ${esc(item.corrected_answer)}</div>`
       : "";
     return `
       <article class="fb-item" data-id="${item.id}">
@@ -1907,7 +1907,7 @@ function renderPacket(p) {
   const quotes = (c.quotes || []).map(function (q) {
     const link = q.clip_url
       ? ' <a href="' + esc(q.clip_url) + '" target="_blank" rel="noopener noreferrer" ' +
-        'style="font-size:0.75rem;color:#0c7a86;text-decoration:none;white-space:nowrap;">' +
+        'style="font-size:0.75rem;color:var(--teal-on-ink);text-decoration:none;white-space:nowrap;">' +
         esc(q.timestamp) + " &rarr;</a>"
       : "";
     return '<div class="pk-quote">&ldquo;' + esc(q.text) + "&rdquo;" + link +

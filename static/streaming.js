@@ -48,18 +48,18 @@
     function Y(v) { return padT + (H - padT - padB) * (1 - v / max); }
     [0, .5, 1].forEach(function (f) {
       var y = Y(max * f), l = document.createElementNS(ns, 'line');
-      l.setAttribute('x1', padL); l.setAttribute('x2', W - 10); l.setAttribute('y1', y); l.setAttribute('y2', y); l.setAttribute('stroke', '#e3e8ee'); svg.appendChild(l);
-      var t = document.createElementNS(ns, 'text'); t.setAttribute('x', padL - 6); t.setAttribute('y', y + 4); t.setAttribute('text-anchor', 'end'); t.setAttribute('font-size', '11'); t.setAttribute('fill', '#6b7787');
+      l.setAttribute('x1', padL); l.setAttribute('x2', W - 10); l.setAttribute('y1', y); l.setAttribute('y2', y); l.setAttribute('stroke', 'rgba(148,176,220,.15)'); svg.appendChild(l);
+      var t = document.createElementNS(ns, 'text'); t.setAttribute('x', padL - 6); t.setAttribute('y', y + 4); t.setAttribute('text-anchor', 'end'); t.setAttribute('font-size', '11'); t.setAttribute('fill', '#8494b0');
       t.textContent = Math.round(max * f).toLocaleString(); svg.appendChild(t);
     });
     var d = '';
     vals.forEach(function (p, k) { d += (k ? 'L' : 'M') + X(p.i) + ' ' + Y(p.v); });
-    var path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke', '#1695a0'); path.setAttribute('stroke-width', '2.5'); svg.appendChild(path);
+    var path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke', '#3fc4cc'); path.setAttribute('stroke-width', '2.5'); svg.appendChild(path);
     vals.forEach(function (p) {
-      var c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', X(p.i)); c.setAttribute('cy', Y(p.v)); c.setAttribute('r', 3.5); c.setAttribute('fill', '#1695a0'); svg.appendChild(c);
+      var c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', X(p.i)); c.setAttribute('cy', Y(p.v)); c.setAttribute('r', 3.5); c.setAttribute('fill', '#3fc4cc'); svg.appendChild(c);
     });
     [0, pts.length - 1].forEach(function (i) {
-      var t = document.createElementNS(ns, 'text'); t.setAttribute('x', X(i)); t.setAttribute('y', H - 6); t.setAttribute('font-size', '11'); t.setAttribute('fill', '#6b7787'); t.setAttribute('text-anchor', i === 0 ? 'start' : 'end');
+      var t = document.createElementNS(ns, 'text'); t.setAttribute('x', X(i)); t.setAttribute('y', H - 6); t.setAttribute('font-size', '11'); t.setAttribute('fill', '#8494b0'); t.setAttribute('text-anchor', i === 0 ? 'start' : 'end');
       t.textContent = 'Week of ' + fmt(pts[i].w.week_start); svg.appendChild(t);
     });
     box.appendChild(svg);
