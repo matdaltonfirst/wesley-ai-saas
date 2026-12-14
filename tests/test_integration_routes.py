@@ -18,8 +18,8 @@ class TestPage:
     def test_it_lists_every_connector_with_plain_language_health(self, auth_client):
         data = auth_client.get("/api/integrations").get_json()
         by = {i["key"]: i for i in data["integrations"]}
-        assert set(by) == {"planning_center", "youtube", "facebook", "constant_contact", "text_in_church", "subsplash"}
-        assert by["subsplash"]["status"] == "manual" and by["text_in_church"]["status"] == "waiting"
+        assert set(by) == {"planning_center", "youtube", "facebook", "constant_contact", "text_in_church", "resi"}
+        assert by["resi"]["status"] == "manual" and by["text_in_church"]["status"] == "waiting"
         assert by["youtube"]["status"] == "not_set_up"
         for i in by.values():
             assert i["headline"] and isinstance(i["runs"], list)
@@ -47,7 +47,7 @@ class TestPage:
         assert client.get("/integrations").status_code == 200
         assert client.get("/api/integrations").get_json()["can_manage"] is False
         assert client.post("/api/integrations/youtube/sync").status_code == 403
-        assert client.post("/api/integrations/subsplash/enabled", json={"enabled": False}).status_code == 403
+        assert client.post("/api/integrations/resi/enabled", json={"enabled": False}).status_code == 403
         assert client.post("/api/integrations/facebook/connect", json={"token": "t", "page_id": "1"}).status_code == 403
 
     def test_music_cannot_see_integrations(self, client, church):

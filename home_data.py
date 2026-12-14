@@ -118,10 +118,14 @@ def _change(new, old):
 def _streaming(selected: date, today: date) -> dict:
     weeks = streaming.weekly_summary(12, selected)["weeks"]
     this, prev = weeks[-1], weeks[-2]
-    sources = []
+    sources, charted = [], []
     for key, label in streaming.PLATFORMS.items():
         series = [w["platforms"].get(key, {}).get("total_views") for w in weeks]
-        if key == "other" and all(v is None for v in series):
+        has_history = any(v is not None for v in series)
+        current = streaming.in_use(key, selected) and (key != "other" or has_history)
+        if has_history or current:
+            charted.append({"key": key, "label": label, "estimate": key == "facebook"})
+        if not current and series[-1] is None:
             continue
         sources.append({
             "key": key, "label": label, "value": series[-1], "estimate": key == "facebook",
@@ -134,7 +138,7 @@ def _streaming(selected: date, today: date) -> dict:
         "change": _change(this["total_views"], prev["total_views"]), "comparable": this["comparable"],
         "peak": this["highest_peak"], "peak_change": _change(this["highest_peak"], prev["highest_peak"]),
         "minutes": this["watch_minutes"], "minutes_change": _change(this["watch_minutes"], prev["watch_minutes"]),
-        "sources": sources,
+        "sources": sources, "series": charted,
         "platforms_reporting": this["platforms_with_views"],
         "chart": [{"week": w["week_start"], "label": short(date.fromisoformat(w["week_start"])),
                    "total": w["total_views"],

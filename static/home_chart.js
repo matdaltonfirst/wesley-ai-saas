@@ -3,7 +3,7 @@
   var box = document.getElementById('chart'), src = document.getElementById('chartData');
   if (!box || !src) return;
   var data = JSON.parse(src.textContent), weeks = data.weeks, series = data.series;
-  var NS = 'http://www.w3.org/2000/svg', COLOR = { youtube: 'var(--yt)', facebook: 'var(--fb)', subsplash: 'var(--sub)', other: 'var(--oth)' };
+  var NS = 'http://www.w3.org/2000/svg', COLOR = { youtube: 'var(--yt)', facebook: 'var(--fb)', resi: 'var(--resi)', subsplash: 'var(--sub)', other: 'var(--oth)' };
   function el(tag, attrs, parent) {
     var n = document.createElementNS(NS, tag);
     Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });

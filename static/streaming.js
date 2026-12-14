@@ -1,6 +1,6 @@
 /* The streaming numbers page. DOM is built with textContent, never HTML strings. */
 (function () {
-  var PLAT = { youtube: 'YouTube', facebook: 'Facebook', subsplash: 'Subsplash', other: 'Other' };
+  var PLAT = { youtube: 'YouTube', facebook: 'Facebook', resi: 'Resi', subsplash: 'Subsplash', other: 'Other' };
   var SRC = { api: 'API', csv: 'CSV', manual: 'Entered by hand' };
   function el(tag, attrs, kids) {
     var n = document.createElement(tag);
@@ -84,13 +84,17 @@
       trend(weeks);
       var t = document.getElementById('weeks'); t.textContent = '';
       var head = el('tr', {}, [el('th', { text: 'Week of' })]);
-      ['youtube', 'facebook', 'subsplash'].forEach(function (p) { head.appendChild(el('th', { class: 'n', text: PLAT[p] + ' views' })); });
+      // Subsplash has ended, so it only gets a column while these weeks still hold its numbers.
+      var cols = ['youtube', 'facebook', 'resi'].concat(['subsplash', 'other'].filter(function (p) {
+        return weeks.some(function (w) { return !!w.platforms[p]; });
+      }));
+      cols.forEach(function (p) { head.appendChild(el('th', { class: 'n', text: PLAT[p] + ' views' })); });
       ['Total views', 'Highest peak', 'Change'].forEach(function (h) { head.appendChild(el('th', { class: h === 'Change' ? '' : 'n', text: h })); });
       t.appendChild(el('thead', {}, [head]));
       var body = el('tbody');
       weeks.slice().reverse().forEach(function (w) {
         var tr = el('tr', {}, [el('td', { text: fmt(w.week_start) })]);
-        ['youtube', 'facebook', 'subsplash'].forEach(function (p) { tr.appendChild(el('td', { class: 'n', text: est(dash((w.platforms[p] || {}).total_views), p === 'facebook') })); });
+        cols.forEach(function (p) { tr.appendChild(el('td', { class: 'n', text: est(dash((w.platforms[p] || {}).total_views), p === 'facebook') })); });
         tr.appendChild(el('td', { class: 'n', text: est(dash(w.total_views), hasFb(w)), style: 'font-weight:700' }));
         tr.appendChild(el('td', { class: 'n', text: dash(w.highest_peak) }));
         tr.appendChild(el('td', {}, [change(w)]));

@@ -39,7 +39,7 @@ class TestParsing:
             S.parse_date("next sunday")
 
     @pytest.mark.parametrize("raw,expected", [("YouTube", "youtube"), ("fb", "facebook"), ("Facebook Live", "facebook"),
-                                              ("Subsplash", "subsplash"), ("Resi", "other")])
+                                              ("Subsplash", "subsplash"), ("Resi", "resi"), ("Resy", "resi"), ("Rumble", "other")])
     def test_platforms(self, raw, expected):
         assert S.parse_platform(raw) == expected
 

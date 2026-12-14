@@ -26,6 +26,7 @@ from models import StreamingNumber, StreamingNumberEdit, db
 PLATFORMS = {
     "youtube": "YouTube",
     "facebook": "Facebook",
+    "resi": "Resi",
     "subsplash": "Subsplash",
     "other": "Other",
 }
@@ -58,12 +59,24 @@ class StreamingError(ValueError):
     """A problem with what a person entered, worded for them."""
 
 
+# Platforms the church has stopped using, with the last service date. Their past numbers stay in
+# history, exports and charts; they are only left out of weeks that start after that date.
+RETIRED = {"subsplash": date(2026, 12, 13)}
+
+
+def in_use(platform: str, week: date) -> bool:
+    """Whether *platform* was still being used in the week starting *week*."""
+    last = RETIRED.get(platform)
+    return last is None or week <= last
+
+
 # ── Parsing ──────────────────────────────────────────────────────────────────
 
 _PLATFORM_WORDS = {
     "youtube": "youtube", "yt": "youtube", "you tube": "youtube",
     "facebook": "facebook", "fb": "facebook", "facebook live": "facebook", "meta": "facebook",
     "subsplash": "subsplash", "sub splash": "subsplash",
+    "resi": "resi", "resy": "resi", "resi.io": "resi",
 }
 
 

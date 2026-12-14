@@ -13,7 +13,7 @@ from connectors import runner
 from connectors.constant_contact import ConstantContactConnector
 from connectors.meta import MetaConnector
 import streaming
-from connectors.subsplash import SubsplashConnector
+from connectors.resi import ResiConnector
 from connectors.text_in_church import TextInChurchConnector
 from models import (
     AuditLog, EmailCampaign, EmailListSnapshot, IntegrationToken, SocialPost, StreamingNumber,
@@ -401,23 +401,23 @@ class TestMeta:
         assert all("page-token" not in url for url, _ in meta.request_fn.calls)
 
 
-# ── Subsplash and the source adapters ─────────────────────────────────────────
+# ── Resi and the source adapters ─────────────────────────────────────────
 
-class TestSubsplashAndSources:
-    def test_subsplash_is_honest_about_being_manual(self, app, church):
-        c = SubsplashConnector()
+class TestResiAndSources:
+    def test_resi_is_honest_about_being_manual(self, app, church):
+        c = ResiConnector()
         h = runner.health(c)
-        assert h.status == "manual" and "public analytics" in h.detail and runner.run_sync(c) is None
+        assert h.status == "manual" and "does not sync with Resi" in h.detail and runner.run_sync(c) is None
 
     def test_the_placeholder_source_cannot_fetch_and_explains_why(self):
-        s = SS.SubsplashSource()
+        s = SS.ResiSource()
         assert not s.available()
         with pytest.raises(SS.NotAvailable, match="CSV"):
             s.fetch(None, None)
 
     def test_any_adapter_persists_through_the_same_rules(self, app, church):
         from datetime import date
-        rows = [SS.SourceRow(date(2026, 10, 4), "resi", total_views=200, peak_concurrent=40, external_id="r1")]
+        rows = [SS.SourceRow(date(2026, 10, 4), "rumble", total_views=200, peak_concurrent=40, external_id="r1")]
         assert SS.persist(rows)["created"] == 1
         n = StreamingNumber.query.one()
         assert n.platform == "other"                       # unknown platforms are normalized, never free text

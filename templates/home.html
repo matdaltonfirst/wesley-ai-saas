@@ -111,11 +111,11 @@
   {% if d.streaming %}
   <section class="card chart-card" aria-labelledby="chartH">
     <div class="head"><div><h2 id="chartH">Views by week</h2><p class="vs">Twelve weeks through {{ d.week_label }}. Views, not people.</p></div>
-      <ul class="legend">{% for p in d.streaming.sources %}<li><i class="dot {{ p.key }}"></i>{{ p.label }}</li>{% endfor %}</ul></div>
+      <ul class="legend">{% for p in d.streaming.series %}<li><i class="dot {{ p.key }}"></i>{{ p.label }}</li>{% endfor %}</ul></div>
     <div id="chart" class="chart"></div>
     <details><summary>Show as a table</summary>
-      <div class="scroll"><table><thead><tr><th>Week of</th>{% for p in d.streaming.sources %}<th>{{ p.label }}</th>{% endfor %}<th>Total</th></tr></thead>
-      <tbody>{% for w in d.streaming.chart | reverse %}<tr><td>{{ w.label }}</td>{% for p in d.streaming.sources %}<td>{{ num(w['values'][p.key], p.estimate) }}</td>{% endfor %}<td>{{ num(w.total, w['values']['facebook'] is not none) }}</td></tr>{% endfor %}</tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Week of</th>{% for p in d.streaming.series %}<th>{{ p.label }}</th>{% endfor %}<th>Total</th></tr></thead>
+      <tbody>{% for w in d.streaming.chart | reverse %}<tr><td>{{ w.label }}</td>{% for p in d.streaming.series %}<td>{{ num(w['values'][p.key], p.estimate) }}</td>{% endfor %}<td>{{ num(w.total, w['values']['facebook'] is not none) }}</td></tr>{% endfor %}</tbody></table></div>
     </details>
     <p class="fine">~ Facebook views are estimates: 3-second views × 0.26, to approximate viewers who stayed at least a minute. Totals that include Facebook are estimates too.</p>
   </section>
@@ -181,7 +181,7 @@
 {% endblock %}
 
 {% block scripts %}
-{% if d.streaming %}<script type="application/json" id="chartData">{{ {'weeks': d.streaming.chart, 'series': d.streaming.sources} | tojson }}</script>
+{% if d.streaming %}<script type="application/json" id="chartData">{{ {'weeks': d.streaming.chart, 'series': d.streaming.series} | tojson }}</script>
 <script src="{{ url_for('static', filename='home_chart.js') }}"></script>{% endif %}
 <script src="{{ url_for('static', filename='home_attention.js') }}"></script>
 {% endblock %}

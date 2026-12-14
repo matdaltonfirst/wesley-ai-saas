@@ -32,9 +32,9 @@
 .source-top { display: flex; justify-content: space-between; font-size: .86rem; color: var(--mid); }
 .source .value { font-size: 1.55rem; margin-top: 4px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; background: var(--oth); }
-.dot.youtube { background: var(--yt); } .dot.facebook { background: var(--fb); } .dot.subsplash { background: var(--sub); }
+.dot.youtube { background: var(--yt); } .dot.facebook { background: var(--fb); } .dot.subsplash { background: var(--sub); } .dot.resi { background: var(--resi); }
 .spark { width: 100%; height: 30px; margin-top: 6px; stroke: var(--oth); stroke-width: 2; }
-.spark.youtube { stroke: var(--yt); } .spark.facebook { stroke: var(--fb); } .spark.subsplash { stroke: var(--sub); }
+.spark.youtube { stroke: var(--yt); } .spark.facebook { stroke: var(--fb); } .spark.subsplash { stroke: var(--sub); } .spark.resi { stroke: var(--resi); }
 .spark-none { font-size: .72rem; color: var(--low); height: 30px; margin-top: 6px; display: flex; align-items: flex-end; }
 
 .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; align-items: start; }

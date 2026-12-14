@@ -75,3 +75,14 @@ def test_attendance_adds_check_ins_to_the_headcount_and_missing_ones_stay_blank(
     assert (modern["value"], modern["checked_in"]) == (None, 15)
     assert a["total"] is None
     assert modern["spark"][-2] == 52
+
+
+def test_subsplash_leaves_the_cards_after_its_last_sunday_but_stays_in_history(client, church):
+    _views(date(2026, 12, 13), "subsplash", 18)
+    with client.application.test_request_context():
+        last = home_data._streaming(date(2026, 12, 13), date(2026, 12, 14))
+        after = home_data._streaming(date(2026, 12, 20), date(2026, 12, 21))
+    assert "subsplash" in [s["key"] for s in last["sources"]]
+    cards = [s["key"] for s in after["sources"]]
+    assert "subsplash" not in cards and "resi" in cards
+    assert "subsplash" in [s["key"] for s in after["series"]]

@@ -3,17 +3,15 @@
 The streaming pane does not care whether a figure arrived from a platform's API, a
 CSV, or a person typing. A *source* is anything that can say which platform and
 service dates it covers and, if it can, return numbers for a date range. Adding
-Resi, or a self-hosted OBS multi-destination setup, later means writing one class
+another platform, or a self-hosted OBS multi-destination setup, later means writing one class
 here (and, if it has an API, a connector that calls ``persist``); the pane, the
 rollups, the edit history and the CSV export do not change.
 
 Shipped sources:
 
-* ``ManualEntrySource`` and ``CsvImportSource``: what Subsplash uses today.
-* ``SubsplashSource``: a placeholder for an official integration. As of 7 October 2026
-  there is no public Subsplash analytics or reporting API that we could find; the only
-  SDK is unofficial and covers media series and items. The church is leaving Subsplash
-  in April 2027, so no Subsplash-specific logic is built.
+* ``ManualEntrySource`` and ``CsvImportSource``: how Resi numbers come in.
+* ``ResiSource``: a placeholder for an automatic sync, which has not been built.
+  The church moved from Subsplash to Resi in December 2026.
 """
 
 from dataclasses import dataclass
@@ -68,16 +66,15 @@ class CsvImportSource(StreamingSource):
         return "Use Import CSV on the Streaming numbers page."
 
 
-class SubsplashSource(StreamingSource):
-    key, label, platform, kind = "subsplash", "Subsplash", "subsplash", "api"
+class ResiSource(StreamingSource):
+    key, label, platform, kind = "resi", "Resi", "resi", "api"
 
     def available(self) -> bool:
         return False
 
     def explain(self):
-        return ("Subsplash does not offer a public analytics or reporting API that we could find, so "
-                "weekly numbers are entered by hand or imported from a CSV (copy them from the Subsplash "
-                "dashboard). If Subsplash provides an official integration, it plugs in here.")
+        return ("Wesley does not sync with Resi automatically, so weekly numbers are entered by hand "
+                "or imported from a CSV (copy them from the Resi dashboard).")
 
 
 def persist(rows, source: str = "api", by: str = None) -> dict:
@@ -93,4 +90,4 @@ def persist(rows, source: str = "api", by: str = None) -> dict:
     return result
 
 
-SOURCES = [ManualEntrySource(), CsvImportSource(), SubsplashSource()]
+SOURCES = [ManualEntrySource(), CsvImportSource(), ResiSource()]

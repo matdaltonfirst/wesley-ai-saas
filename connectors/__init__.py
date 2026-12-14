@@ -13,7 +13,7 @@ _CONNECTORS = [
     ("facebook", "connectors.meta", "MetaConnector"),
     ("constant_contact", "connectors.constant_contact", "ConstantContactConnector"),
     ("text_in_church", "connectors.text_in_church", "TextInChurchConnector"),
-    ("subsplash", "connectors.subsplash", "SubsplashConnector"),
+    ("resi", "connectors.resi", "ResiConnector"),
 ]
 
 _cache = {}
