@@ -49,7 +49,10 @@ SERVICES = (("modern", "Modern worship"), ("traditional", "Traditional worship")
 
 
 def _service_weeks(today: date) -> dict:
-    """{(service, week start): {"headcount", "checked_in"}} for the two Sunday services."""
+    """{(service, week start): {"headcount", "checked_in", "total"}} for the two Sunday services.
+
+    Attendance is both added together: the count taken in the service plus everyone who used
+    tap check-in. Without a headcount the total is unknown, not just the check-ins."""
     from models import PcoCheckinCount, PcoHeadcount
     since = _to_utc(streaming.week_start(today) - timedelta(weeks=112))
     heads = {h.event_time_id: h.total for h in PcoHeadcount.query.all()}
@@ -65,15 +68,19 @@ def _service_weeks(today: date) -> dict:
         for field, value in (("headcount", heads.get(row.event_time_id)), ("checked_in", row.check_ins)):
             if value is not None:
                 week[field] = (week[field] or 0) + value
+    for week in out.values():
+        week["total"] = (None if week["headcount"] is None
+                         else week["headcount"] + (week["checked_in"] or 0))
     return out
 
 
 def _attendance(selected: date, weeks: dict) -> dict:
-    def at(key, back, field="headcount"):
+    def at(key, back, field="total"):
         return weeks.get((key, selected - timedelta(weeks=back)), {}).get(field)
 
     services = [{
         "key": key, "label": label, "value": at(key, 0), "checked_in": at(key, 0, "checked_in"),
+        "headcount": at(key, 0, "headcount"),
         "change": _change(at(key, 0), at(key, 1)),
         "spark": [at(key, back) for back in range(SPARK_WEEKS - 1, -1, -1)],
     } for key, label in SERVICES]
@@ -237,7 +244,7 @@ def build(requested_week: str = None, today: date = None) -> dict:
     today = today or C.today_local()
     weeks = _service_weeks(today) if can("data.checkins_counts") else {}
     selected = _pick_week(requested_week, today,
-                          [week for (_, week), v in weeks.items() if v["headcount"] is not None])
+                          [week for (_, week), v in weeks.items() if v["total"] is not None])
     current = streaming.week_start(today)
     return {
         "today": today,

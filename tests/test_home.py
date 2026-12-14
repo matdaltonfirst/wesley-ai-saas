@@ -52,7 +52,7 @@ def test_music_does_not_get_streaming_numbers(client, church):
     assert "4,321" not in html and "Total views" not in html
 
 
-def test_attendance_is_the_headcount_and_missing_ones_stay_blank(client, church):
+def test_attendance_adds_check_ins_to_the_headcount_and_missing_ones_stay_blank(client, church):
     def session(i, name, day, checked_in, headcount=None):
         db.session.add(PcoCheckinCount(event_time_id=i, event_name=name, check_ins=checked_in,
                                        starts_at=datetime(day.year, day.month, day.day, 15)))
@@ -62,6 +62,7 @@ def test_attendance_is_the_headcount_and_missing_ones_stay_blank(client, church)
 
     session("1", "Traditional Worship", date(2026, 10, 4), 3, 100)
     session("2", "Traditional Worship", SUNDAY, 0, 90)
+    session("5", "Modern Worship", date(2026, 10, 4), 18, 34)
     session("3", "Modern Worship", SUNDAY, 15)
     session("4", "Modern Christmas Eve", SUNDAY, 5, 400)
     login(client, make_user("a@daltonfumc.com", ["admin"]))
@@ -70,6 +71,7 @@ def test_attendance_is_the_headcount_and_missing_ones_stay_blank(client, church)
         login_user(make_user("b@daltonfumc.com", ["admin"]))
         a = home_data.build(today=SUNDAY)["attendance"]
     modern, traditional = a["services"]
-    assert (traditional["value"], traditional["change"]["diff"]) == (90, -10)
+    assert (traditional["value"], traditional["change"]["diff"]) == (90, -13)
     assert (modern["value"], modern["checked_in"]) == (None, 15)
     assert a["total"] is None
+    assert modern["spark"][-2] == 52

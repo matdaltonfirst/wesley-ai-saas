@@ -47,13 +47,13 @@
 
 {% if d.attendance %}
 {% set a = d.attendance %}
-<h2 class="band" id="roomH">In the room <small>Headcounts from Planning Center Check-Ins, {{ d.week_label }}</small></h2>
+<h2 class="band" id="roomH">In the room <small>Headcount plus tap check-ins, {{ d.week_label }}</small></h2>
 <section class="sources" aria-labelledby="roomH">
   {% for v in a.services %}
   <div class="card source">
     <div class="source-top"><span><i class="dot {{ v.key }}"></i>{{ v.label }}</span>{% if v.change and v.change.pct is not none %}<span class="delta {{ 'up' if v.change.diff > 0 else 'down' if v.change.diff < 0 else 'none' }}">{{ '▲' if v.change.diff > 0 else '▼' if v.change.diff < 0 else '—' }} {{ v.change.pct | abs }}%</span>{% endif %}</div>
     <strong class="value">{{ num(v.value) }}</strong>
-    <span class="vs">{% if v.value is none %}Headcount not entered{% else %}in attendance{% endif %}{% if v.checked_in is not none %} · {{ num(v.checked_in) }} checked in{% endif %}</span>
+    <span class="vs">{% if v.value is none %}Headcount not entered{% if v.checked_in is not none %} · {{ num(v.checked_in) }} checked in so far{% endif %}{% else %}{{ num(v.headcount) }} counted + {{ num(v.checked_in or 0) }} checked in{% endif %}</span>
     {{ spark(v.spark, v.key) }}
   </div>
   {% endfor %}
