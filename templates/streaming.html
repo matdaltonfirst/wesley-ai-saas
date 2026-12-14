@@ -51,7 +51,7 @@
     <p class="sub">Weekly viewership from YouTube, Facebook and Subsplash, side by side. Every number shows where it came from, and corrections are kept in an edit history.</p>
 
     <div class="note" role="note">
-      <strong>How to read these numbers.</strong> Everything here is <em>views</em>, not people. Someone who watches on two platforms, or replays a service, is counted each time, so totals are labelled <em>total views</em>. Peak concurrent viewers are never added together; the weekly figure is the highest single-platform peak.
+      <strong>How to read these numbers.</strong> Everything here is <em>views</em>, not people. Someone who watches on two platforms, or replays a service, is counted each time, so totals are labelled <em>total views</em>. Peak concurrent viewers are never added together; the weekly figure is the highest single-platform peak. Facebook views marked ~ are estimates: 3-second views × 0.26, to approximate viewers who stayed at least a minute, converted per service and then added.
     </div>
 
     <div class="stats" id="stats" aria-live="polite"></div>
@@ -88,7 +88,7 @@
       <select id="ePlatform">{% for k, v in platforms.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
       <div class="grid3">
         <div><label for="ePeak">Peak concurrent</label><input type="text" inputmode="numeric" id="ePeak"></div>
-        <div><label for="eViews">Total views</label><input type="text" inputmode="numeric" id="eViews"></div>
+        <div><label for="eViews">Total views</label><input type="text" inputmode="numeric" id="eViews"><small>For Facebook, enter the estimate (3-second views × 0.26).</small></div>
         <div><label for="eMin">Watch minutes</label><input type="text" inputmode="numeric" id="eMin"></div>
       </div>
       <label for="eReason">Reason (required when changing an existing number)</label><input type="text" id="eReason" maxlength="300">

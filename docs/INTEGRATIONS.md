@@ -107,6 +107,9 @@ source and turn the old one off on the Integrations page. History stays in place
 - **Purpose.** Post performance, live video views, Instagram media.
 - **Auth.** A Page access token pasted by an admin (the Integrations page has a form).
   Meta's Graph API is the only supported route.
+- **Facebook views are an estimate.** Meta reports 3-second views. The streaming pane stores
+  3-second views × 0.26 (halves round up) per service and shows it with a `~`. Manual and CSV
+  figures are kept as entered, so enter the estimate. The raw count stays on the post record.
 - **What Meta does not give.** There is no peak concurrent viewers number in the API. The
   streaming pane leaves it blank for Facebook so it can be typed in by hand.
 - **Token life.** A long-lived Page token made from a long-lived user token does not expire

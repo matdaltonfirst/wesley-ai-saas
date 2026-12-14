@@ -18,8 +18,8 @@ What it records:
 
 * ``social_posts``: recent Facebook posts and Instagram media with likes, comments,
   shares, and reach/views where Meta still offers them.
-* ``streaming_numbers`` (platform ``facebook``): total views and watch time for
-  live videos. **Meta's API does not report peak concurrent viewers**, so that
+* ``streaming_numbers`` (platform ``facebook``): estimated views (3-second views x 0.26,
+  see ``streaming.estimate_facebook_views``) and watch time for live videos. **Meta's API does not report peak concurrent viewers**, so that
   figure is left blank for a person to enter from Live Producer; the pane shows the gap.
 
 Meta retires metrics without much notice (a batch ended 15 June 2026). Every insight
@@ -199,7 +199,9 @@ class MetaConnector(StaticTokenConnector):
                     if minutes is not None:
                         s["minutes"] = (s["minutes"] or 0) + minutes
         for (day, label), s in services.items():
-            values = {k: v for k, v in (("total_views", s["views"]), ("watch_minutes", s["minutes"])) if v is not None}
+            # Converted once per service, after adding up any restarted streams. SocialPost keeps the raw count.
+            views = streaming.estimate_facebook_views(s["views"])
+            values = {k: v for k, v in (("total_views", views), ("watch_minutes", s["minutes"])) if v is not None}
             _, outcome = streaming.save_number(day, label, "facebook", values, "api", by="Facebook sync", external_id=s["id"])
             ctx.note("streaming_numbers", fetched=1, changed=int(outcome in ("created", "updated")))
 

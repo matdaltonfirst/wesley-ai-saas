@@ -31,6 +31,9 @@
     if (!week.comparable) span.title = 'These two weeks did not have numbers from the same platforms, so this change is not like for like.';
     return el('span', {}, [span, week.comparable ? null : el('span', { class: 'badge', text: 'not like for like' })]);
   }
+  // Facebook views are estimates (see the note on the page), so they and any total holding them get a "~".
+  function est(text, isEstimate) { return isEstimate && text !== dash(null) ? '~' + text : text; }
+  function hasFb(week) { var f = week.platforms.facebook; return !!f && f.total_views !== null; }
   function stat(value, label) { return el('div', { class: 'stat' }, [el('div', { class: 'v', text: value }), el('div', { class: 'l', text: label })]); }
 
   function trend(weeks) {
@@ -70,7 +73,7 @@
       for (var i = weeks.length - 1; i >= 0; i--) { if (weeks[i].total_views !== null) { last = weeks[i]; break; } }
       var stats = document.getElementById('stats'); stats.textContent = '';
       if (last) {
-        stats.appendChild(stat(num(last.total_views), 'Total views, week of ' + fmt(last.week_start) + (last === cur ? '' : ' (latest week with numbers)')));
+        stats.appendChild(stat(est(num(last.total_views), hasFb(last)), 'Total views, week of ' + fmt(last.week_start) + (last === cur ? '' : ' (latest week with numbers)')));
         var chg = el('div', { class: 'stat' }, [el('div', { class: 'v' }, [change(last)]), el('div', { class: 'l', text: 'Change from the week before' })]);
         stats.appendChild(chg);
         stats.appendChild(stat(dash(last.highest_peak), 'Highest single-platform peak concurrent'));
@@ -87,8 +90,8 @@
       var body = el('tbody');
       weeks.slice().reverse().forEach(function (w) {
         var tr = el('tr', {}, [el('td', { text: fmt(w.week_start) })]);
-        ['youtube', 'facebook', 'subsplash'].forEach(function (p) { tr.appendChild(el('td', { class: 'n', text: dash((w.platforms[p] || {}).total_views) })); });
-        tr.appendChild(el('td', { class: 'n', text: dash(w.total_views), style: 'font-weight:700' }));
+        ['youtube', 'facebook', 'subsplash'].forEach(function (p) { tr.appendChild(el('td', { class: 'n', text: est(dash((w.platforms[p] || {}).total_views), p === 'facebook') })); });
+        tr.appendChild(el('td', { class: 'n', text: est(dash(w.total_views), hasFb(w)), style: 'font-weight:700' }));
         tr.appendChild(el('td', { class: 'n', text: dash(w.highest_peak) }));
         tr.appendChild(el('td', {}, [change(w)]));
         body.appendChild(tr);
@@ -113,7 +116,7 @@
       d.numbers.forEach(function (n) {
         function cell(field) {
           var v = n[field], src = n.sources[field];
-          return el('td', { class: 'n' }, [el('span', { text: dash(v) }), src ? el('span', { class: 'badge ' + src, text: SRC[src], title: 'Source of this number' }) : null]);
+          return el('td', { class: 'n' }, [el('span', { text: est(dash(v), field === 'total_views' && n.platform === 'facebook') }), src ? el('span', { class: 'badge ' + src, text: SRC[src], title: 'Source of this number' }) : null]);
         }
         var actions = el('td', {});
         var h = el('button', { class: 'link', type: 'button', text: 'History' });

@@ -12,6 +12,7 @@ import text_in_church_metrics as M
 from connectors import runner
 from connectors.constant_contact import ConstantContactConnector
 from connectors.meta import MetaConnector
+import streaming
 from connectors.subsplash import SubsplashConnector
 from connectors.text_in_church import TextInChurchConnector
 from models import (
@@ -330,8 +331,12 @@ class TestMeta:
     def test_a_live_video_feeds_the_streaming_pane_without_inventing_a_peak(self, meta):
         runner.run_sync(meta)
         n = StreamingNumber.query.one()
-        assert (n.platform, n.total_views, n.watch_minutes, n.service_label) == ("facebook", 900, 600, "Modern service")
+        assert (n.platform, n.total_views, n.watch_minutes, n.service_label) == ("facebook", 234, 600, "Modern service")   # 900 x 0.26
         assert n.peak_concurrent is None                      # Meta's API has no peak concurrent figure
+
+    @pytest.mark.parametrize("raw,estimate", [(164, 43), (25, 7), (0, 0), (None, None)])
+    def test_three_second_views_become_an_estimate_rounding_halves_up(self, raw, estimate):
+        assert streaming.estimate_facebook_views(raw) == estimate
 
     def test_retired_metrics_become_one_warning_each_not_a_failure(self, meta):
         meta.request_fn = FakeMeta(fail_insights=True)
@@ -358,7 +363,7 @@ class TestMeta:
     def test_when_video_insights_are_refused_the_videos_own_counter_is_used(self, meta):
         meta.request_fn = FakeMeta(fail_insights=True)
         runner.run_sync(meta)
-        assert StreamingNumber.query.one().total_views == 777
+        assert StreamingNumber.query.one().total_views == 202   # 777 x 0.26
 
     def test_an_invalid_token_means_reconnect(self, meta):
         meta.request_fn = FakeMeta(bad_token=True)

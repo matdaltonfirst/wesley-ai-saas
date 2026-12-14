@@ -39,6 +39,19 @@ SOURCES = ("api", "csv", "manual")
 PRIORITY = {"api": 1, "csv": 2, "manual": 3}
 DEFAULT_LABEL = "Sunday service"
 MAX_NUMBER = 100_000_000
+# Facebook only reports 3-second views. This share of them is taken as the people who stayed about a
+# minute, so the figure is comparable with other platforms. A modelled estimate, shown with a "~".
+FACEBOOK_VIEW_PERCENT = 26
+FACEBOOK_ESTIMATE_NOTE = (
+    "Facebook views marked ~ are estimates: 3-second views x 0.26, to approximate viewers who stayed "
+    "at least a minute. Each service is converted separately, then added.")
+
+
+def estimate_facebook_views(three_second_views):
+    """One service's 3-second views as an estimate, rounding halves up. None stays None."""
+    if three_second_views is None:
+        return None
+    return (three_second_views * FACEBOOK_VIEW_PERCENT + 50) // 100
 
 
 class StreamingError(ValueError):
@@ -274,6 +287,7 @@ def weekly_summary(weeks: int = 12, today: date = None) -> dict:
             "watched on two platforms, or came back to a replay, is counted each time.",
             "Peak concurrent viewers are never added together. The weekly figure is the highest "
             "single-platform peak.",
+            FACEBOOK_ESTIMATE_NOTE,
         ],
     }
 

@@ -102,6 +102,10 @@ streaming source interface lets Resi or OBS plug in later.
 ## 2026-10-07: Meta has no peak concurrent number
 The Graph API does not provide it, so Facebook peaks are left for manual entry.
 
+## 2026-12-13: Facebook streaming views are 3-second views × 0.26
+3-second views include autoplay scroll-pasts. 26% is a rule of thumb for those who stay a minute.
+Applied per service, then added. Always labelled as an estimate.
+
 ## 2026-10-07: Text In Church message text is stored, narrowly
 The AI is meant to read church texts, so message bodies are stored in one table, gated by
 `data.text_in_church`, audited on read and kept out of raw payloads. Retention is undecided.
