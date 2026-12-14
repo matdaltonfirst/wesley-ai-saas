@@ -11,7 +11,7 @@ import pytest
 from connectors import runner
 from connectors.planning_center import PlanningCenterConnector
 from models import (
-    PcoCheckinCount, PcoConnection, PcoEpisode, PcoEvent, PcoGroup, PcoServicePlan, PcoSignup,
+    PcoCheckinCount, PcoConnection, PcoEpisode, PcoEvent, PcoGroup, PcoHeadcount, PcoServicePlan, PcoSignup,
     RawPayload, db,
 )
 
@@ -68,8 +68,10 @@ class FakePco:
         if url.endswith("/check-ins/v2/event_times"):
             return resp({"data": [{"type": "EventTime", "id": "63178440", "attributes": {"guest_count": 3, "name": None, "regular_count": 40,
                                                                                              "starts_at": iso(FUTURE), "total_count": 55, "volunteer_count": 12},
-                                   "relationships": {"event": {"data": {"type": "Event", "id": "877194"}}}}],
-                         "included": [{"type": "Event", "id": "877194", "attributes": {"name": "Traditional Worship"}}], "links": {}})
+                                   "relationships": {"event": {"data": {"type": "Event", "id": "877194"}},
+                                                     "headcounts": {"data": [{"type": "Headcount", "id": "1"}]}}}],
+                         "included": [{"type": "Event", "id": "877194", "attributes": {"name": "Traditional Worship"}},
+                                      {"type": "Headcount", "id": "1", "attributes": {"total": 91}}], "links": {}})
         if url.endswith("/publishing/v2/episodes"):
             return resp({"data": [{"id": "77", "attributes": {"title": "WHO IS MY NEIGHBOR?", "published_live_at": iso(FUTURE - timedelta(days=9))}}], "links": {}})
         if "/episode_statistics" in url:
@@ -112,6 +114,7 @@ class TestSync:
         assert (g.name, g.members_count, g.group_type) == ("Seasons", 17, "Unique Groups")
         c = PcoCheckinCount.query.one()
         assert (c.event_name, c.check_ins, c.guests, c.regulars, c.volunteers) == ("Traditional Worship", 55, 3, 40, 12)
+        assert PcoHeadcount.query.one().total == 91
         assert PcoEpisode.query.one().views == 321
         s = PcoSignup.query.one()
         assert (s.name, s.capacity, s.attendee_count) == ("Fall Festival", 100, 64)

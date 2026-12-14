@@ -27,7 +27,7 @@ from datetime import datetime, timedelta
 import pco
 from config import PCO_API_BASE, PCO_SCOPES, PCO_WEBHOOK_SECRET
 from models import (
-    PcoCheckinCount, PcoConnection, PcoEpisode, PcoEvent, PcoGroup, PcoServicePlan,
+    PcoCheckinCount, PcoConnection, PcoEpisode, PcoEvent, PcoGroup, PcoHeadcount, PcoServicePlan,
     PcoSignup, db,
 )
 
@@ -42,6 +42,7 @@ REQUIRED = {  # resource -> scope it needs
 }
 PAGE = 100
 MAX_PAGES = 20
+CHECKIN_DAYS = 120      # how far back headcounts are re-read
 
 
 def parse_time(value):
@@ -214,21 +215,34 @@ class PlanningCenterConnector(Connector):
                 ctx.note("groups", fetched=1, changed=int(changed))
 
     def sync_checkins(self, ctx):
-        """Counts per session. Names are never requested."""
+        """Counts per session, with the headcount staff recorded. Names are never requested."""
+        # Headcounts are often entered or corrected days later, so re-read a few months.
+        oldest = datetime.utcnow() - timedelta(days=CHECKIN_DAYS)
         for items, included, _ in self.pages(ctx, "/check-ins/v2/event_times",
-                                             {"include": "event", "order": "-starts_at"}):
+                                             {"include": "event,headcounts", "order": "-starts_at"}):
+            starts = None
             for t in items:
                 a = t.get("attributes", {})
-                ev = ((t.get("relationships", {}).get("event") or {}).get("data") or {}).get("id")
+                rel = t.get("relationships", {})
+                ev = ((rel.get("event") or {}).get("data") or {}).get("id")
                 name = included.get(("Event", ev), {}).get("attributes", {}).get("name") or a.get("name")
+                starts = parse_time(a.get("starts_at"))
                 ctx.store_raw("event_time", t["id"], t)
                 changed = ctx.upsert(PcoCheckinCount, {"event_time_id": t["id"]}, {
-                    "event_name": (name or "")[:300] or None, "starts_at": parse_time(a.get("starts_at")),
+                    "event_name": (name or "")[:300] or None, "starts_at": starts,
                     "check_ins": a.get("total_count"), "guests": a.get("guest_count"),
                     "regulars": a.get("regular_count"), "volunteers": a.get("volunteer_count"),
                 })
+                totals = [included.get(("Headcount", h.get("id")), {}).get("attributes", {}).get("total")
+                          for h in (rel.get("headcounts") or {}).get("data") or []]
+                totals = [n for n in totals if n is not None]
+                if totals:
+                    changed = ctx.upsert(PcoHeadcount, {"event_time_id": t["id"]}, {"total": sum(totals)}) or changed
+                else:
+                    changed = bool(PcoHeadcount.query.filter_by(event_time_id=t["id"]).delete()) or changed
                 ctx.note("check_ins", fetched=1, changed=int(changed))
-            break                       # the newest page is enough; older sessions are already stored
+            if starts and starts < oldest:
+                break
 
     def sync_publishing(self, ctx):
         items, _, _ = next(self.pages(ctx, "/publishing/v2/episodes",

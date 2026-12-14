@@ -827,6 +827,16 @@ class PcoCheckinCount(db.Model):
     synced_at   = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+class PcoHeadcount(db.Model):
+    """The headcount staff recorded for one event time. A table of its own, so SQLite
+    installs (create_all, no ALTER) pick it up."""
+    __tablename__ = "pco_headcounts"
+    id          = db.Column(db.Integer, primary_key=True)
+    event_time_id = db.Column(db.String(30), nullable=False, unique=True)
+    total       = db.Column(db.Integer, nullable=False)
+    synced_at   = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 class PcoSignup(db.Model):
     """A Registrations signup and how full it is. Counts only."""
     __tablename__ = "pco_signups"

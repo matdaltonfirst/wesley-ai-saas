@@ -1,10 +1,10 @@
 """The home page: which week it shows, honest estimates and gaps, and role limits."""
 
-from datetime import date
+from datetime import date, datetime
 
 import home_data
 import streaming
-from models import db
+from models import PcoCheckinCount, PcoHeadcount, db
 
 from tests.test_permissions import login, make_user
 
@@ -50,3 +50,26 @@ def test_music_does_not_get_streaming_numbers(client, church):
     _views(date.today(), "youtube", 4321)
     html = client.get("/home").get_data(as_text=True)
     assert "4,321" not in html and "Total views" not in html
+
+
+def test_attendance_is_the_headcount_and_missing_ones_stay_blank(client, church):
+    def session(i, name, day, checked_in, headcount=None):
+        db.session.add(PcoCheckinCount(event_time_id=i, event_name=name, check_ins=checked_in,
+                                       starts_at=datetime(day.year, day.month, day.day, 15)))
+        if headcount is not None:
+            db.session.add(PcoHeadcount(event_time_id=i, total=headcount))
+        db.session.commit()
+
+    session("1", "Traditional Worship", date(2026, 10, 4), 3, 100)
+    session("2", "Traditional Worship", SUNDAY, 0, 90)
+    session("3", "Modern Worship", SUNDAY, 15)
+    session("4", "Modern Christmas Eve", SUNDAY, 5, 400)
+    login(client, make_user("a@daltonfumc.com", ["admin"]))
+    with client.application.test_request_context():
+        from flask_login import login_user
+        login_user(make_user("b@daltonfumc.com", ["admin"]))
+        a = home_data.build(today=SUNDAY)["attendance"]
+    modern, traditional = a["services"]
+    assert (traditional["value"], traditional["change"]["diff"]) == (90, -10)
+    assert (modern["value"], modern["checked_in"]) == (None, 15)
+    assert a["total"] is None

@@ -2,7 +2,7 @@
 body.shell {
   --page: #0a1424; --card: #12213a; --card-2: #172a47; --field: #0d1a31; --edge: rgba(148, 176, 220, .16);
   --hi: #f1f5fc; --mid: #b4c1d8; --low: #8494b0; --up: #4fd1a1; --down: #ff8a80;
-  --yt: #d95926; --fb: #3987e5; --sub: #199e70; --oth: #8494b0;
+  --modern: #9f7ae0; --traditional: #c98a1b; --yt: #d95926; --fb: #3987e5; --sub: #199e70; --oth: #8494b0;
   /* brand.css and style.css names, so existing page rules follow the dark theme */
   --ink: #f1f5fc; --ink-soft: #cbd6ea; --ink-deep: #0b1628; --body: #b4c1d8; --muted: #9dacc7; --faint: #8494b0;
   --paper: #0d1a31; --cream: #1a2e4e; --cream-deep: #223a60;

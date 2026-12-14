@@ -27,11 +27,11 @@
     <h1>{{ greeting }}{% if first_name %}, {{ first_name }}{% endif %}</h1>
     <p class="sub">{{ d.today.strftime('%A, %B %-d') }} · {% if role_labels %}{{ role_labels | join(' and ') }}{% else %}No role assigned yet. Ask an admin.{% endif %}</p>
   </div>
-  {% if d.streaming %}
+  {% if d.streaming or d.attendance %}
   <div class="week" role="group" aria-label="Reporting week">
-    <a href="/home?week={{ d.streaming.prev_week }}" aria-label="Previous week">‹</a>
+    <a href="/home?week={{ d.prev_week }}" aria-label="Previous week">‹</a>
     <span><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ d.week_label }}</span>
-    {% if d.streaming.next_week %}<a href="/home?week={{ d.streaming.next_week }}" aria-label="Next week">›</a>{% else %}<i aria-hidden="true">›</i>{% endif %}
+    {% if d.next_week %}<a href="/home?week={{ d.next_week }}" aria-label="Next week">›</a>{% else %}<i aria-hidden="true">›</i>{% endif %}
   </div>
   {% endif %}
 </header>
@@ -45,8 +45,31 @@
 </div>
 {% endif %}
 
+{% if d.attendance %}
+{% set a = d.attendance %}
+<h2 class="band" id="roomH">In the room <small>Headcounts from Planning Center Check-Ins, {{ d.week_label }}</small></h2>
+<section class="sources" aria-labelledby="roomH">
+  {% for v in a.services %}
+  <div class="card source">
+    <div class="source-top"><span><i class="dot {{ v.key }}"></i>{{ v.label }}</span>{% if v.change and v.change.pct is not none %}<span class="delta {{ 'up' if v.change.diff > 0 else 'down' if v.change.diff < 0 else 'none' }}">{{ '▲' if v.change.diff > 0 else '▼' if v.change.diff < 0 else '—' }} {{ v.change.pct | abs }}%</span>{% endif %}</div>
+    <strong class="value">{{ num(v.value) }}</strong>
+    <span class="vs">{% if v.value is none %}Headcount not entered{% else %}in attendance{% endif %}{% if v.checked_in is not none %} · {{ num(v.checked_in) }} checked in{% endif %}</span>
+    {{ spark(v.spark, v.key) }}
+  </div>
+  {% endfor %}
+  <div class="card source">
+    <div class="source-top"><span>Both services</span></div>
+    <strong class="value">{{ num(a.total) }}</strong>
+    <span class="vs">{% if a.total is none %}Needs both headcounts{% else %}in attendance{% endif %}</span>
+    {% if a.change %}<p class="vs">{{ delta(a.change) }}</p>{% endif %}
+  </div>
+</section>
+{% if not a.synced %}<p class="notice">No check-in data has synced yet. It arrives with the next Planning Center sync.</p>{% endif %}
+{% endif %}
+
 {% if d.streaming %}
 {% set s = d.streaming %}
+<h2 class="band">Online</h2>
 {% if d.showing_earlier %}<p class="notice">No numbers are in yet for this week ({{ d.current_label }}), so these are from the week of {{ d.week_label }}.</p>{% endif %}
 
 <section class="stats" aria-label="Worship numbers for {{ d.week_label }}">

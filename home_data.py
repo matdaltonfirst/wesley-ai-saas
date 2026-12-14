@@ -43,7 +43,50 @@ def short(d: date) -> str:
 
 # ── Streaming ────────────────────────────────────────────────────────────────
 
-def _pick_week(requested: str, today: date):
+# ── In person ────────────────────────────────────────────────────────────────
+
+SERVICES = (("modern", "Modern worship"), ("traditional", "Traditional worship"))
+
+
+def _service_weeks(today: date) -> dict:
+    """{(service, week start): {"headcount", "checked_in"}} for the two Sunday services."""
+    from models import PcoCheckinCount, PcoHeadcount
+    since = _to_utc(streaming.week_start(today) - timedelta(weeks=112))
+    heads = {h.event_time_id: h.total for h in PcoHeadcount.query.all()}
+    out = {}
+    for row in PcoCheckinCount.query.filter(PcoCheckinCount.starts_at >= since,
+                                            PcoCheckinCount.starts_at < _to_utc(today + timedelta(days=1))).all():
+        name = (row.event_name or "").lower()
+        key = next((k for k, _ in SERVICES if k in name and "worship" in name), None)
+        if not key:
+            continue
+        week = out.setdefault((key, streaming.week_start(_to_local(row.starts_at).date())),
+                              {"headcount": None, "checked_in": None})
+        for field, value in (("headcount", heads.get(row.event_time_id)), ("checked_in", row.check_ins)):
+            if value is not None:
+                week[field] = (week[field] or 0) + value
+    return out
+
+
+def _attendance(selected: date, weeks: dict) -> dict:
+    def at(key, back, field="headcount"):
+        return weeks.get((key, selected - timedelta(weeks=back)), {}).get(field)
+
+    services = [{
+        "key": key, "label": label, "value": at(key, 0), "checked_in": at(key, 0, "checked_in"),
+        "change": _change(at(key, 0), at(key, 1)),
+        "spark": [at(key, back) for back in range(SPARK_WEEKS - 1, -1, -1)],
+    } for key, label in SERVICES]
+
+    def both(back):
+        values = [at(key, back) for key, _ in SERVICES]
+        return None if None in values else sum(values)
+
+    return {"services": services, "total": both(0), "change": _change(both(0), both(1)),
+            "synced": bool(weeks)}
+
+
+def _pick_week(requested: str, today: date, attended=()):
     current = streaming.week_start(today)
     if requested:
         try:
@@ -52,10 +95,10 @@ def _pick_week(requested: str, today: date):
             return streaming.week_start(min(max(date.fromisoformat(requested), earliest), today))
         except ValueError:
             pass
-    for w in reversed(streaming.weekly_summary(12, today)["weeks"]):
-        if w["total_views"] is not None:
-            return date.fromisoformat(w["week_start"])
-    return current
+    newest = [date.fromisoformat(w["week_start"]) for w in streaming.weekly_summary(12, today)["weeks"]
+              if w["total_views"] is not None]
+    newest += [w for w in attended if w > current - timedelta(weeks=12)]
+    return max(newest, default=current)
 
 
 def _change(new, old):
@@ -79,7 +122,6 @@ def _streaming(selected: date, today: date) -> dict:
             "spark": series[-SPARK_WEEKS:],
         })
     facebook = this["platforms"].get("facebook", {}).get("total_views") is not None
-    current = streaming.week_start(today)
     return {
         "total": this["total_views"], "estimate": facebook,
         "change": _change(this["total_views"], prev["total_views"]), "comparable": this["comparable"],
@@ -91,8 +133,6 @@ def _streaming(selected: date, today: date) -> dict:
                    "total": w["total_views"],
                    "values": {k: w["platforms"].get(k, {}).get("total_views") for k in streaming.PLATFORMS}}
                   for w in weeks],
-        "prev_week": (selected - timedelta(weeks=1)).isoformat(),
-        "next_week": (selected + timedelta(weeks=1)).isoformat() if selected < current else None,
         "export_url": f"/api/streaming/export.csv?start={selected.isoformat()}&end={(selected + timedelta(days=6)).isoformat()}",
     }
 
@@ -195,7 +235,9 @@ def data_sources() -> list:
 
 def build(requested_week: str = None, today: date = None) -> dict:
     today = today or C.today_local()
-    selected = _pick_week(requested_week, today)
+    weeks = _service_weeks(today) if can("data.checkins_counts") else {}
+    selected = _pick_week(requested_week, today,
+                          [week for (_, week), v in weeks.items() if v["headcount"] is not None])
     current = streaming.week_start(today)
     return {
         "today": today,
@@ -203,6 +245,9 @@ def build(requested_week: str = None, today: date = None) -> dict:
         "is_current_week": selected == current,
         "current_label": f"{short(current)} – {short(current + timedelta(days=6))}",
         "showing_earlier": not requested_week and selected != current,
+        "prev_week": (selected - timedelta(weeks=1)).isoformat(),
+        "next_week": (selected + timedelta(weeks=1)).isoformat() if selected < current else None,
+        "attendance": _attendance(selected, weeks) if can("data.checkins_counts") else None,
         "streaming": _streaming(selected, today) if can("streaming.read") else None,
         "events": _events(today) if can("data.calendar") else None,
         "posts": _posts(selected) if can("streaming.read") else None,

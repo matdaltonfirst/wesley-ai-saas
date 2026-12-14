@@ -96,3 +96,7 @@
 @media (max-width: 520px) { .stats { grid-template-columns: minmax(0, 1fr); } .hello h1 { font-size: 1.5rem; } }
 .shell .hello h1, .shell .head h2, .shell .head p, .shell h3, .shell .notice, .shell .fine, .shell .empty-note, .shell .sub { margin-top: 0; margin-bottom: 0; }
 .shell .notice { margin-bottom: 14px; } .shell h3 { margin: 16px 0 6px; } .shell .fine { margin-top: 10px; }
+.shell .band { font-size: 1rem; margin: 22px 0 10px; }
+.band small { font: 400 .8rem var(--font-body); color: var(--low); margin-left: 8px; }
+.dot.modern { background: var(--modern); } .dot.traditional { background: var(--traditional); }
+.spark.modern { stroke: var(--modern); } .spark.traditional { stroke: var(--traditional); }
