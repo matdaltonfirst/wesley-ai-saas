@@ -25,6 +25,7 @@ ASSISTANT = "admin_assistant"
 FAMILY = "family"
 MUSIC = "music"
 PASTORAL = "pastoral"
+STAFF = "staff"        # what a church account starts with the first time it signs in
 
 ROLES = {
     ADMIN: "Admin",
@@ -33,6 +34,7 @@ ROLES = {
     FAMILY: "Family Ministries",
     MUSIC: "Music and Worship",
     PASTORAL: "Pastoral",
+    STAFF: "Staff (any church account)",
 }
 
 # permission key -> (group, plain-language description)
@@ -120,6 +122,10 @@ DEFAULTS = {
         "data.text_in_church",
     },
 }
+
+# A church Google account is added automatically on first sign-in with only what everyone has,
+# plus event checklists. An admin gives anyone more.
+DEFAULTS[STAFF] = _EVERYONE | {"events.read"}
 
 # The person who can change roles can never lose the ability to do so by editing
 # the matrix: these are always on for Admin regardless of overrides.

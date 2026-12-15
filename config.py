@@ -108,6 +108,14 @@ ORG_NAME   = os.getenv("ORG_NAME",   "Dalton First United Methodist Church")
 ORG_CITY   = os.getenv("ORG_CITY",   "Dalton, GA")
 # Only accounts on this email domain may be staff. Enforced server-side.
 ORG_DOMAIN = os.getenv("ORG_DOMAIN", "daltonfumc.com")
+# Staff who use another organisation's Google Workspace (the pastor's conference address).
+# Exact addresses only, each with the role it starts with: "name@example.org:pastoral,other@example.org:staff"
+EXTERNAL_STAFF_EMAILS = os.getenv("EXTERNAL_STAFF_EMAILS", "don.landen@georgiaumc.net:pastoral")
+EXTERNAL_STAFF = {}
+for _pair in EXTERNAL_STAFF_EMAILS.split(","):
+    _addr, _, _role = _pair.strip().partition(":")
+    if "@" in _addr:
+        EXTERNAL_STAFF[_addr.strip().lower()] = (_role.strip() or "staff").lower()
 
 # ── Default system prompt ────────────────────────────────────────────────────
 #

@@ -140,7 +140,7 @@ def google(app, church, monkeypatch):
 class TestGoogleSignIn:
     def test_start_redirects_to_google_with_state_nonce_and_domain_hint(self, client, google):
         state, nonce, q = google.start(client)
-        assert q["client_id"] == ["client-id"] and q["hd"] == ["daltonfumc.com"]
+        assert q["client_id"] == ["client-id"] and q["hd"] == ["*"]   # "*": any Workspace account, so the conference address can be picked; the server checks the rest
         assert q["scope"] == ["openid email profile"] and state and nonce
 
     def test_a_known_person_signs_in_and_their_google_id_is_recorded(self, client, google):
@@ -185,10 +185,27 @@ class TestGoogleSignIn:
         res = client.get("/auth/google/callback?state=forged&code=x")
         assert "error=denied" in res.headers["Location"]
 
-    def test_a_church_google_account_without_an_account_here_is_refused(self, client, google):
+    def test_a_church_google_account_is_added_with_the_staff_role_on_first_sign_in(self, client, google):
         state, nonce, _ = google.start(client)
-        res = google.finish(client, state, google.claims(nonce, email="stranger@daltonfumc.com", sub="g-9"))
-        assert "error=denied" in res.headers["Location"]
+        res = google.finish(client, state, google.claims(nonce, email="newhire@daltonfumc.com", sub="g-9"))
+        assert "error=denied" not in res.headers["Location"]
+        user = User.query.filter_by(email="newhire@daltonfumc.com").one()
+        assert user.active and sorted(user.roles) == ["staff"]
+        assert AuditLog.query.filter_by(action="team.add", source="newhire@daltonfumc.com").count() == 1
+        assert client.get("/api/conversations").status_code == 200
+
+    def test_the_conference_address_is_added_as_pastoral_and_a_lookalike_is_not(self, client, google):
+        state, nonce, q = google.start(client)
+        assert q["hd"] == ["*"]                       # the chooser must show the conference account
+        google.finish(client, state, google.claims(nonce, email="don.landen@georgiaumc.net", hd="georgiaumc.net", sub="g-d"))
+        assert sorted(User.query.filter_by(email="don.landen@georgiaumc.net").one().roles) == ["pastoral"]
+        client.get("/logout")
+        for email, hd in (("someone.else@georgiaumc.net", "georgiaumc.net"), ("don.landen@gmail.com", "gmail.com"),
+                          ("don.landen@georgiaumc.net", "gmail.com")):
+            state, nonce, _ = google.start(client)
+            res = google.finish(client, state, google.claims(nonce, email=email, hd=hd, sub="g-x" + email[:3]))
+            assert "error=denied" in res.headers["Location"], email
+        assert User.query.filter(User.email.in_(["someone.else@georgiaumc.net", "don.landen@gmail.com"])).count() == 0
 
     def test_a_deactivated_person_cannot_sign_in(self, client, google):
         make_user("carey@daltonfumc.com", ["admin_assistant"], active=False)

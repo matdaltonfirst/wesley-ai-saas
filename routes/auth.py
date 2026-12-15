@@ -32,12 +32,13 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from audit import log_event
 from config import (
-    APP_URL, FROM_EMAIL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ORG_DOMAIN,
-    SUPPORT_EMAIL,
+    APP_URL, EXTERNAL_STAFF, FROM_EMAIL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+    ORG_DOMAIN, SUPPORT_EMAIL,
 )
 from emails import send_reset_email
 from helpers import validate_csrf_json
-from models import User, db
+from models import User, UserRole, db
+from permissions import STAFF, is_known_role
 
 # Pre-computed dummy hash for constant-time comparison on failed lookups
 _DUMMY_HASH = generate_password_hash("dummy-constant-time-compare", method="pbkdf2:sha256")
@@ -105,10 +106,14 @@ def check_identity(claims: dict, nonce: str) -> str:
     if claims.get("email_verified") is not True:
         raise ValueError("email not verified")
     email = str(claims.get("email", "")).lower()
-    if not _on_church_domain(email):
-        raise ValueError("email outside the church domain")
-    if str(claims.get("hd", "")).lower() != ORG_DOMAIN.lower():
-        raise ValueError("not a Workspace account on the church domain")
+    if email in EXTERNAL_STAFF:         # a listed address in another Workspace, e.g. the conference
+        if str(claims.get("hd", "")).lower() != email.rsplit("@", 1)[1]:
+            raise ValueError("not a Workspace account on the listed domain")
+    else:
+        if not _on_church_domain(email):
+            raise ValueError("email outside the church domain")
+        if str(claims.get("hd", "")).lower() != ORG_DOMAIN.lower():
+            raise ValueError("not a Workspace account on the church domain")
     if not claims.get("sub"):
         raise ValueError("no subject")
     return email
@@ -127,7 +132,7 @@ def google_start():
         "scope": "openid email profile",
         "state": session["g_state"],
         "nonce": session["g_nonce"],
-        "hd": ORG_DOMAIN,            # a hint to the account chooser only
+        "hd": "*" if EXTERNAL_STAFF else ORG_DOMAIN,    # a hint to the account chooser only
         "prompt": "select_account",
         "access_type": "online",
     }))
@@ -136,6 +141,25 @@ def google_start():
 def _deny(reason: str, email: str = None):
     log_event("auth.denied", source=reason, detail={"email": email})
     return redirect(url_for("auth.login_page", error="denied"))
+
+
+def _add_on_first_sign_in(email: str, claims: dict):
+    """A verified church account (or a listed outside address) gets a login the first time it signs in.
+
+    It starts with the Staff role, or the role listed for an outside address. Nobody is added from
+    anywhere but a token that already passed ``check_identity``.
+    """
+    role = EXTERNAL_STAFF.get(email, STAFF)
+    if not is_known_role(role):
+        role = STAFF
+    user = User(email=email, display_name=(claims.get("name") or "")[:200] or None,
+                password_hash=generate_password_hash(secrets.token_urlsafe(32), method="pbkdf2:sha256"))
+    db.session.add(user)
+    db.session.flush()
+    db.session.add(UserRole(user_id=user.id, role=role))
+    db.session.commit()
+    log_event("team.add", source=email, detail={"roles": [role], "how": "first Google sign-in"})
+    return user
 
 
 @auth_bp.route("/auth/google/callback")
@@ -165,7 +189,9 @@ def google_callback():
 
     user = (User.query.filter_by(google_sub=claims["sub"]).first()
             or User.query.filter_by(email=email).first())
-    if user is None or not user.active:
+    if user is None:
+        user = _add_on_first_sign_in(email, claims)
+    if not user.active:
         return _deny("no active account", email)
     if user.google_sub and user.google_sub != claims["sub"]:
         return _deny("account id changed", email)
