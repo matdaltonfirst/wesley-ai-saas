@@ -21,6 +21,13 @@
   {% else %}<div class="spark-none">Trend needs two weeks</div>{% endif %}
 {% endmacro %}
 
+{% macro back(title, rows, estimate) %}
+  <div class="card back">
+    <span class="label">{{ title }} by service</span>
+    <dl class="split-by">{% for r in rows %}<div><dt>{{ r.label }}</dt><dd>{{ num(r.value, estimate and r.value is not none) }}</dd></div>{% endfor %}</dl>
+  </div>
+{% endmacro %}
+
 {% block content %}
 <header class="hello">
   <div>
@@ -69,15 +76,17 @@
 
 {% if d.streaming %}
 {% set s = d.streaming %}
-<h2 class="band">Online</h2>
+<h2 class="band">Online{% if s.services %} <small>Hover or tap a views card for modern and traditional</small>{% endif %}</h2>
 {% if d.showing_earlier %}<p class="notice">No numbers are in yet for this week ({{ d.current_label }}), so these are from the week of {{ d.week_label }}.</p>{% endif %}
 
 <section class="stats" aria-label="Worship numbers for {{ d.week_label }}">
+  {% if s.services %}<div class="flip" tabindex="0"><div class="flip-in">{% endif %}
   <div class="card stat blue">
     <span class="label">Total views</span>
     <strong class="value">{{ num(s.total, s.estimate) }}</strong>
     {% if s.total is none %}<span class="delta none">No numbers for this week</span>{% else %}{{ delta(s.change, s.comparable) }}{% endif %}
   </div>
+  {% if s.services %}{{ back('Total views', s.services, s.estimate) }}</div></div>{% endif %}
   <div class="card stat green">
     <span class="label">Highest peak watching</span>
     <strong class="value">{{ num(s.peak) }}</strong>
@@ -97,12 +106,14 @@
 
 <section class="sources" aria-label="Views by platform">
   {% for p in s.sources %}
+  {% if p.services %}<div class="flip" tabindex="0"><div class="flip-in">{% endif %}
   <div class="card source">
     <div class="source-top"><span><i class="dot {{ p.key }}"></i>{{ p.label }}</span>{% if p.value is not none and p.change and p.change.pct is not none %}<span class="delta {{ 'up' if p.change.diff > 0 else 'down' if p.change.diff < 0 else 'none' }}">{{ '▲' if p.change.diff > 0 else '▼' if p.change.diff < 0 else '—' }} {{ p.change.pct | abs }}%</span>{% endif %}</div>
     <strong class="value">{{ num(p.value, p.estimate) }}</strong>
     <span class="vs">{% if p.value is none %}Nothing reported this week{% else %}views{% endif %}</span>
     {{ spark(p.spark, p.key) }}
   </div>
+  {% if p.services %}{{ back(p.label, p.services, p.estimate) }}</div></div>{% endif %}
   {% endfor %}
 </section>
 {% endif %}
@@ -187,6 +198,7 @@
 
 {% block scripts %}
 {% if d.streaming %}<script type="application/json" id="chartData">{{ {'weeks': d.streaming.chart, 'series': d.streaming.series} | tojson }}</script>
-<script src="{{ url_for('static', filename='home_chart.js') }}"></script>{% endif %}
+<script src="{{ url_for('static', filename='home_chart.js') }}"></script>
+<script src="{{ url_for('static', filename='home_flip.js') }}"></script>{% endif %}
 <script src="{{ url_for('static', filename='home_attention.js') }}"></script>
 {% endblock %}

@@ -108,3 +108,17 @@
 .band small { font: 400 .8rem var(--font-body); color: var(--low); margin-left: 8px; }
 .dot.modern { background: var(--modern); } .dot.traditional { background: var(--traditional); }
 .spark.modern { stroke: var(--modern); } .spark.traditional { stroke: var(--traditional); }
+
+/* Views cards with a modern / traditional split on the back */
+.flip { display: grid; perspective: 900px; border-radius: 16px; outline: none; cursor: default; -webkit-tap-highlight-color: transparent; }
+.flip:focus-visible { box-shadow: 0 0 0 2px var(--teal-on-ink); }
+.flip-in { display: grid; transform-style: preserve-3d; transition: transform .45s ease; }
+.flip-in > .card { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip-in > .back { transform: rotateY(180deg); display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+@media (hover: hover) { .flip:hover .flip-in { transform: rotateY(180deg); } }
+.flip:focus-visible .flip-in, .flip.flipped .flip-in { transform: rotateY(180deg); }
+.shell .split-by { display: grid; gap: 6px; margin: 0; }
+.split-by > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-top: 1px solid var(--edge); padding-top: 6px; }
+.split-by dt { font-size: .78rem; color: var(--mid); }
+.split-by dd { margin: 0; font: 800 1.2rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .flip-in { transition: none; } }

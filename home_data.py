@@ -115,10 +115,37 @@ def _change(new, old):
     return {"diff": new - old, "pct": pct}
 
 
+def _views_by_service(selected: date) -> dict:
+    """{platform: rows, None: rows for all platforms}, each row one service's views that week.
+
+    Numbers whose service name says neither modern nor traditional keep their own row, so
+    the rows always add up to the figure on the front of the card."""
+    from models import StreamingNumber
+    sums = {}
+    for r in StreamingNumber.query.filter(StreamingNumber.service_date >= selected,
+                                          StreamingNumber.service_date < selected + timedelta(days=7),
+                                          StreamingNumber.total_views.isnot(None)).all():
+        name = (r.service_label or "").lower()
+        key = ("traditional" if "traditional" in name else
+               "modern" if "modern" in name or "contemporary" in name else "other")
+        for scope in (r.platform, None):
+            by = sums.setdefault(scope, {})
+            by[key] = by.get(key, 0) + r.total_views
+    out = {}
+    for scope, by in sums.items():
+        rows = [{"label": label, "value": by.get(key)} for key, label in
+                (("modern", "Modern"), ("traditional", "Traditional"))]
+        if "other" in by:
+            rows.append({"label": "Service not marked", "value": by["other"]})
+        out[scope] = rows
+    return out
+
+
 def _streaming(selected: date, today: date) -> dict:
     weeks = streaming.weekly_summary(12, selected)["weeks"]
     this, prev = weeks[-1], weeks[-2]
     sources, charted = [], []
+    split = _views_by_service(selected)
     for key, label in streaming.PLATFORMS.items():
         series = [w["platforms"].get(key, {}).get("total_views") for w in weeks]
         has_history = any(v is not None for v in series)
@@ -130,7 +157,7 @@ def _streaming(selected: date, today: date) -> dict:
         sources.append({
             "key": key, "label": label, "value": series[-1], "estimate": key == "facebook",
             "change": _change(series[-1], prev["platforms"].get(key, {}).get("total_views")),
-            "spark": series[-SPARK_WEEKS:],
+            "spark": series[-SPARK_WEEKS:], "services": split.get(key),
         })
     facebook = this["platforms"].get("facebook", {}).get("total_views") is not None
     return {
@@ -138,7 +165,7 @@ def _streaming(selected: date, today: date) -> dict:
         "change": _change(this["total_views"], prev["total_views"]), "comparable": this["comparable"],
         "peak": this["highest_peak"], "peak_change": _change(this["highest_peak"], prev["highest_peak"]),
         "minutes": this["watch_minutes"], "minutes_change": _change(this["watch_minutes"], prev["watch_minutes"]),
-        "sources": sources, "series": charted,
+        "sources": sources, "series": charted, "services": split.get(None),
         "platforms_reporting": this["platforms_with_views"],
         "chart": [{"week": w["week_start"], "label": short(date.fromisoformat(w["week_start"])),
                    "total": w["total_views"],

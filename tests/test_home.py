@@ -104,3 +104,21 @@ def test_the_week_shows_every_day_including_events_that_started_before_it(client
         days = home_data._events(SUNDAY)
     on = [[e["title"] for e in d["events"]] for d in days]
     assert on == [["Retreat"], ["Retreat"], [], ["Lock-in"], [], [], []]
+
+
+def test_views_are_split_into_modern_and_traditional(client, church):
+    for label, platform, views in (("Modern service", "youtube", 120), ("Traditional service", "youtube", 80),
+                                   ("Traditional service", "facebook", 40), ("Sunday service", "resi", 15)):
+        streaming.save_number(SUNDAY, label, platform, {"total_views": views}, "csv", by="t")
+    db.session.commit()
+    with client.application.test_request_context():
+        s = home_data._streaming(SUNDAY, SUNDAY)
+
+    def rows(services):
+        return {r["label"]: r["value"] for r in services}
+
+    cards = {p["key"]: p["services"] for p in s["sources"]}
+    assert rows(s["services"]) == {"Modern": 120, "Traditional": 120, "Service not marked": 15}
+    assert rows(cards["youtube"]) == {"Modern": 120, "Traditional": 80}
+    assert rows(cards["facebook"]) == {"Modern": None, "Traditional": 40}
+    assert rows(cards["resi"]) == {"Modern": None, "Traditional": None, "Service not marked": 15}
